@@ -1,4 +1,4 @@
-{% extends "layouts/main.html" %}
+{% extends "WaterManagementV12/includes/_layout.html" %}
 
 {# Check complete: confirmation, whatever state the issue is in. Confirm sets the issue to Completed. #}
 {% set containerClasses = "app-caselist-wide" %}
@@ -8,12 +8,13 @@
 
 {% block header %}
   {% include "FRPS-D2/includes/_defra-header.html" %}
-  {% set activeNavItem = 'dedupe' %}
-  {% include "WaterManagementV12/includes/_list-nav.html" %}
 {% endblock %}
 
 {% block content %}
 <div class="govuk-width-container app-caselist-wide">
+  {% set activeNavItem = 'dedupe' %}
+  {% include "WaterManagementV12/includes/_list-nav.html" %}
+  <div class="govuk-tabs__panel">
   <a href="/WaterManagementV12/issue?sbi={{ sbi }}" class="govuk-back-link">Back</a>
 
   <main class="govuk-main-wrapper" id="main-content" role="main" style="padding-top:0;">
@@ -34,5 +35,6 @@
       </div>
     </div>
   </main>
+  </div>
 </div>
 {% endblock %}

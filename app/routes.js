@@ -6609,6 +6609,43 @@ const WATERV12_STATUS_ORDER = ['Application received', 'Progressed', 'Returned t
 const WATERV12_SBI_CAP = 300000
 const WATERV12_DEFAULT_BUDGET = 5000000
 
+// Two data scenarios, switched by the links in the footer: 'current' (every application) and 'early' (the 45
+// marked early: true in the data file). Each keeps its own cleaning work: switching puts the waterV12* session
+// values away under the scenario being left and brings back the ones for the scenario chosen.
+function waterV12ScenarioOf (req) {
+  return req.session && req.session.data && req.session.data.waterV12Scenario === 'early' ? 'early' : 'current'
+}
+function waterV12SetScenario (req, to) {
+  const d = req.session.data
+  const from = waterV12ScenarioOf(req)
+  if (from === to) return
+  d.waterV12Saved = d.waterV12Saved || {}
+  const kept = {}
+  Object.keys(d).forEach(function (k) {
+    if (k.indexOf('waterV12') !== 0 || k === 'waterV12Saved' || k === 'waterV12Scenario') return
+    kept[k] = d[k]
+    delete d[k]
+  })
+  d.waterV12Saved[from] = kept
+  Object.assign(d, d.waterV12Saved[to] || {})
+  d.waterV12Scenario = to
+  req.res.locals.waterV12Scenario = to
+}
+function waterV12ScenarioCases (req) {
+  const cases = require(waterV12CasesPath).cases
+  return waterV12ScenarioOf(req) === 'early' ? cases.filter(function (c) { return c.early }) : cases
+}
+router.use('/WaterManagementV12', function (req, res, next) {
+  res.locals.waterV12Scenario = waterV12ScenarioOf(req)
+  next()
+})
+router.get('/WaterManagementV12/scenario', function (req, res) {
+  waterV12SetScenario(req, req.query.set === 'early' ? 'early' : 'current')
+  // Stay on the start page or a list tab; case and issue pages may not exist in the other scenario.
+  const from = String(req.get('referer') || '')
+  const to = /\/WaterManagementV12\/start/.test(from) ? 'start' : 'caselist?tab=' + (/tab=ranking/.test(from) ? 'ranking' : 'dedupe')
+  req.session.save(function () { res.redirect('/WaterManagementV12/' + to) })
+})
 function waterV12Maps (req) {
   const d = (req.session && req.session.data) || {}
   return { rejectedDup: d.waterV12Rejected || {}, rejected: d.waterV12Removed || {}, withdrawnDup: d.waterV12WithdrawnDup || {}, withdrawn: d.waterV12Withdrawn || {}, returned: d.waterV12Returned || {}, progressed: d.waterV12Progressed || {} }
@@ -6633,7 +6670,7 @@ function waterV12Ranked (req) {
   const maps = waterV12Maps(req)
   // A late application (closedOnly) only exists once the application window has closed.
   const windowClosed = !!(req.session && req.session.data && req.session.data.waterV12Window === 'closed')
-  const cases = require(waterV12CasesPath).cases.filter(function (c) { return !c.closedOnly || windowClosed })
+  const cases = waterV12ScenarioCases(req).filter(function (c) { return !c.closedOnly || windowClosed })
   const sbiCount = {}
   cases.forEach(function (c) { sbiCount[c.sbi] = (sbiCount[c.sbi] || 0) + 1 })
   // Capping: the applications for one SBI can only add up to the cap (cumulatively, best score
@@ -6741,7 +6778,7 @@ function waterV12Issues (req, base) {
     const rs = issueMap[sbi]
     // Value of the applications still open: withdrawn and rejected (incl. as duplicate) cases are left out
     const liveValue = rs.filter(function (r) { return !/^(Withdrawn|Rejected)/.test(r.status) }).reduce(function (n, r) { return n + r.originalValue }, 0)
-    return { sbi: sbi, contact: ((d.waterV12GroupNotes || {})[sbi] || [])[0] || null, business: base.answers.waterBusinessName(rs[0]), who: (d.waterV12Who || {})[sbi] || '', count: rs.length, valueDisplay: wdGbp(liveValue), state: st[sbi] === 'complete' ? 'done' : (st[sbi] === 'contacted' ? 'contacted' : (st[sbi] === 'open' ? 'started' : 'new')) }
+    return { sbi: sbi, business: base.answers.waterBusinessName(rs[0]), who: (d.waterV12Who || {})[sbi] || '', count: rs.length, valueDisplay: wdGbp(liveValue), state: st[sbi] === 'complete' ? 'done' : (st[sbi] === 'contacted' ? 'contacted' : (st[sbi] === 'open' ? 'started' : 'new')) }
   })
 }
 // Window closed scenario: the cleaning from the window-open state is done (duplicates rejected, issues
@@ -6779,12 +6816,10 @@ function waterV12SeedWindow (req, state) {
     Object.keys(WATERV12_SEED.who).forEach(function (sbi) { delete (d.waterV12Who || {})[sbi] })
     Object.keys(WATERV12_SEED.state).forEach(function (sbi) {
       delete d.waterV12IssueState[sbi]
-      // Contact records for the issue go with its state, from the group and from its cases.
-      const sent = ((d.waterV12GroupNotes || {})[sbi] || []).map(function (n) { return n.id })
+      // Contact notes on the issue's cases go with its state.
       cases.filter(function (c) { return c.sbi === sbi }).forEach(function (c) {
-        if ((d.waterV12Notes || {})[c.id]) d.waterV12Notes[c.id] = d.waterV12Notes[c.id].filter(function (n) { return sent.indexOf(n.id) === -1 })
+        if ((d.waterV12Notes || {})[c.id]) d.waterV12Notes[c.id] = d.waterV12Notes[c.id].filter(function (n) { return n.kind !== 'contacted' })
       })
-      delete (d.waterV12GroupNotes || {})[sbi]
     })
   }
 }
@@ -6792,6 +6827,8 @@ function waterV12View (req) {
   const d = req.session && req.session.data
   if (d) delete d.waterV12Flash // opening the list means a removal banner has gone
   if (d && (req.query.window === 'open' || req.query.window === 'closed')) {
+    // The closed window only exists in the current data.
+    if (req.query.window === 'closed') waterV12SetScenario(req, 'current')
     d.waterV12Window = req.query.window
     waterV12SeedWindow(req, req.query.window)
   }
@@ -6900,14 +6937,8 @@ router.get('/WaterManagementV12/issue-assign-confirm', function (req, res) {
   const d = req.session.data
   d.waterV12Who = d.waterV12Who || {}
   const who = String(req.query.assignee || '')
-  // Set to In progress (the checkbox) only moves issues that are Not started; later states are left alone.
-  const start = req.query.inProgress === 'yes'
-  d.waterV12IssueState = d.waterV12IssueState || {}
   if (WATERV12_WHO.indexOf(who) !== -1) {
-    waterV12SelectedSbis(req).forEach(function (sbi) {
-      d.waterV12Who[sbi] = who
-      if (start && !d.waterV12IssueState[sbi]) d.waterV12IssueState[sbi] = 'open'
-    })
+    waterV12SelectedSbis(req).forEach(function (sbi) { d.waterV12Who[sbi] = who })
   }
   req.session.save(function () { res.redirect('/WaterManagementV12/caselist?tab=dedupe') })
 })
@@ -6961,7 +6992,7 @@ router.get('/WaterManagementV12/issue', function (req, res) {
   })
   // Capping issue: the open applications on this SBI (not withdrawn or rejected) add up to more than the £300K cap
   const openTotal = rows.filter(function (r) { return !/^(Withdrawn|Rejected)/.test(r.status) }).reduce(function (n, r) { return n + r.originalValue }, 0)
-  res.render('WaterManagementV12/issue', { openIssues: waterV12Issues(req, base).filter(function (j) { return j.state !== 'done' }).length, capping: openTotal > WATERV12_SBI_CAP, openTotalDisplay: wdGbp(openTotal), capDisplay: wdGbp(WATERV12_SBI_CAP), sbi: sbi, business: base.answers.waterBusinessName(rows[0]), started: d.waterV12IssueState[sbi] === 'open', rows: rows, complete: d.waterV12IssueState[sbi] === 'complete', contacted: d.waterV12IssueState[sbi] === 'contacted', who: (d.waterV12Who || {})[sbi] || '', groupNotes: d.waterV12GroupNotes[sbi] || [] })
+  res.render('WaterManagementV12/issue', { view: { tiers: base.tiers, defaultBudget: WATERV12_DEFAULT_BUDGET }, openIssues: waterV12Issues(req, base).filter(function (j) { return j.state !== 'done' }).length, capping: openTotal > WATERV12_SBI_CAP, openTotalDisplay: wdGbp(openTotal), capDisplay: wdGbp(WATERV12_SBI_CAP), sbi: sbi, business: base.answers.waterBusinessName(rows[0]), started: d.waterV12IssueState[sbi] === 'open', rows: rows, complete: d.waterV12IssueState[sbi] === 'complete', contacted: d.waterV12IssueState[sbi] === 'contacted', who: (d.waterV12Who || {})[sbi] || '' })
 })
 // Set to In progress: Not started -> In progress. Only then are Contact customer and Completed offered.
 router.post('/WaterManagementV12/issue-start', function (req, res) {
@@ -6971,8 +7002,8 @@ router.post('/WaterManagementV12/issue-start', function (req, res) {
   req.session.save(function () { res.redirect('/WaterManagementV12/issue?sbi=' + encodeURIComponent(sbi)) })
 })
 // Contact customer: the caseworker has already written to the customer in the CRM. A page asks for the CRM ID
-// (mandatory) and a note (optional). Confirm moves the issue to Contacted customer, and records the note as a
-// group note on the SBI (data.waterV12GroupNotes[sbi], newest first) and as a case note on every case in it.
+// (mandatory) and a note (optional). Confirm moves the issue to Contacted customer and adds them as a case note to
+// every case on the SBI. The note itself is not shown on the issue screens.
 function waterV12RenderContact (req, res, sbi, extra) {
   const base = waterV12Ranked(req)
   const rows = waterV12IssueRows(base, sbi)
@@ -6996,8 +7027,7 @@ router.post('/WaterManagementV12/issue-contact', function (req, res) {
   const contactNote = String(req.body.contactNote || '').replace(/\r\n/g, '\n').trim()
   if (!crmId) return waterV12RenderContact(req, res, sbi, { contactNote: contactNote, error: 'Enter the CRM ID' })
   const now = new Date()
-  const rec = { id: String(now.getTime()), ts: now.getTime(), display: waterV12Stamp(now), date: waterV12Stamp(now).split(' at ')[0], iso: now.toISOString(), reason: 'Customer contacted', note: 'CRM ID: ' + crmId + (contactNote ? '\n\n' + contactNote : ''), crmId: crmId, by: WATERV12_USER, kind: 'contacted' }
-  d.waterV12GroupNotes[sbi] = [rec].concat(d.waterV12GroupNotes[sbi] || [])
+  const rec = { id: String(now.getTime()), ts: now.getTime(), display: waterV12Stamp(now), iso: now.toISOString(), reason: 'Customer contacted', note: 'CRM ID: ' + crmId + (contactNote ? '\n\n' + contactNote : ''), by: WATERV12_USER, kind: 'contacted' }
   rows.forEach(function (row) { d.waterV12Notes[row.id] = [Object.assign({}, rec)].concat(d.waterV12Notes[row.id] || []) })
   d.waterV12IssueState[sbi] = 'contacted'
   req.session.save(function () { res.redirect(back) })
@@ -7201,7 +7231,6 @@ function waterV12Session (req) {
   d.waterV12Withdrawn = d.waterV12Withdrawn || {}
   d.waterV12Progressed = d.waterV12Progressed || {}
   d.waterV12Notes = d.waterV12Notes || {}
-  d.waterV12GroupNotes = d.waterV12GroupNotes || {}
   return d
 }
 // Context for a case page (any of the 200 applications), or null for an unknown ID.
@@ -7209,12 +7238,13 @@ function waterV12CaseCtx (req, id) {
   delete require.cache[require.resolve(waterV12CasesPath)]
   delete require.cache[require.resolve(waterV12AnswersPath)]
   const answers = require(waterV12AnswersPath)
-  const cases = require(waterV12CasesPath).cases
+  const cases = waterV12ScenarioCases(req)
   const c = cases.find(function (x) { return x.id === id })
   if (!c) return null
   const d = waterV12Session(req)
   const maps = waterV12Maps(req)
-  const others = cases.filter(function (x) { return x.sbi === c.sbi }).map(function (x) {
+  const windowClosed = d.waterV12Window === 'closed'
+  const others = cases.filter(function (x) { return x.sbi === c.sbi && (!x.closedOnly || windowClosed) }).map(function (x) {
     const st = waterV12StatusOf(x, maps)
     // likely: the same score and grant value as this case (from the data, so it does not
     // change when a case is removed and shows as 0%)

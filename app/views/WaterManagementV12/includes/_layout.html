@@ -1,0 +1,16 @@
+{# Layout for every Water management V1.2 page: the usual layout plus the data scenario switch in the footer.
+   waterV12Scenario ('current' or 'early') is set for every V1.2 request in routes.js. #}
+{% extends "layouts/main.html" %}
+
+{% block footer %}
+  {{ govukFooter({
+    containerClasses: "app-caselist-wide",
+    meta: {
+      visuallyHiddenTitle: "Data scenario",
+      items: [
+        { href: "/WaterManagementV12/scenario?set=current", text: "Current data" + (" (showing)" if waterV12Scenario != "early" else "") },
+        { href: "/WaterManagementV12/scenario?set=early", text: "Earlier data: 45 applications" + (" (showing)" if waterV12Scenario == "early" else "") }
+      ]
+    }
+  }) }}
+{% endblock %}

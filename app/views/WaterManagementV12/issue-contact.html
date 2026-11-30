@@ -1,7 +1,7 @@
-{% extends "layouts/main.html" %}
+{% extends "WaterManagementV12/includes/_layout.html" %}
 
 {# Contact customer: the caseworker has already written to the customer in the CRM. They record the CRM ID
-   (mandatory) and an optional note. Confirm sets the issue to Contacted customer. #}
+   (mandatory) and an optional note. Confirm sets the issue to Contacted customer and adds them as a case note to each application. #}
 {% set containerClasses = "app-caselist-wide" %}
 {% set headerContainerClasses = "app-caselist-wide" %}
 {% set headerTitleCentred = true %}
@@ -9,12 +9,13 @@
 
 {% block header %}
   {% include "FRPS-D2/includes/_defra-header.html" %}
-  {% set activeNavItem = 'dedupe' %}
-  {% include "WaterManagementV12/includes/_list-nav.html" %}
 {% endblock %}
 
 {% block content %}
 <div class="govuk-width-container app-caselist-wide">
+  {% set activeNavItem = 'dedupe' %}
+  {% include "WaterManagementV12/includes/_list-nav.html" %}
+  <div class="govuk-tabs__panel">
   <a href="/WaterManagementV12/issue?sbi={{ sbi }}" class="govuk-back-link">Back</a>
 
   <main class="govuk-main-wrapper" id="main-content" role="main" style="padding-top:0;">
@@ -49,7 +50,7 @@
           </div>
           <div class="govuk-form-group">
             <label class="govuk-label govuk-label--s" for="contactNote">Note (optional)</label>
-            <div id="contactNote-hint" class="govuk-hint">This is saved as a group note and as a case note on each of the {{ count }} applications.</div>
+            <div id="contactNote-hint" class="govuk-hint">This is saved as a case note on each of the {{ count }} applications.</div>
             <textarea class="govuk-textarea" id="contactNote" name="contactNote" rows="5" aria-describedby="contactNote-hint">{{ contactNote }}</textarea>
           </div>
           <div class="govuk-button-group">
@@ -60,5 +61,6 @@
       </div>
     </div>
   </main>
+  </div>
 </div>
 {% endblock %}

@@ -1,4 +1,4 @@
-{% extends "layouts/main.html" %}
+{% extends "WaterManagementV12/includes/_layout.html" %}
 
 {# Clean the list: one issue = the applications on one SBI. 
    Open: Check complete (primary) and Save progress (secondary). Completed: read only, Re-open checks. #}
@@ -9,19 +9,25 @@
 
 {% block header %}
   {% include "FRPS-D2/includes/_defra-header.html" %}
-  {% set activeNavItem = 'dedupe' %}
-  {% include "WaterManagementV12/includes/_list-nav.html" %}
+  <div class="govuk-width-container app-caselist-wide" style="padding-top:20px;">
+    {% include "WaterManagementV12/includes/_budget-summary.html" %}
+  </div>
+{% endblock %}
+
+{% block pageScripts %}
+{% include "WaterManagementV12/includes/_budget-summary-script.html" %}
 {% endblock %}
 
 {% block content %}
 <div class="govuk-width-container app-caselist-wide">
+  {% set activeNavItem = 'dedupe' %}
+  {% include "WaterManagementV12/includes/_list-nav.html" %}
+  <div class="govuk-tabs__panel">
   <a href="/WaterManagementV12/caselist?tab=dedupe" class="govuk-back-link">Back to clean the list</a>
 
   <main class="govuk-main-wrapper" id="main-content" role="main" style="padding-top:0;">
     <h1 class="govuk-heading-l">SBI {{ sbi }}: {% if complete %}<strong class="govuk-tag govuk-tag--green" style="max-width:none; vertical-align:top; position:relative; top:7px;">Completed</strong>{% elif contacted %}<strong class="govuk-tag govuk-tag--yellow" style="max-width:none; vertical-align:top; position:relative; top:7px;">Contacted customer</strong>{% elif started %}<strong class="govuk-tag govuk-tag--turquoise" style="max-width:none; vertical-align:top; position:relative; top:7px;">In progress</strong>{% else %}<strong class="govuk-tag govuk-tag--blue" style="max-width:none; vertical-align:top; position:relative; top:7px;">Not started</strong>{% endif %}</h1>
     <p class="govuk-body"><strong>Assigned to:</strong> {{ who or "Not assigned" }}</p>
-    {% if groupNotes.length %}<p class="govuk-body">Customer contacted on {{ groupNotes[0].date }}. CRM ID: {{ groupNotes[0].crmId }}. <a class="govuk-link" href="#group-note-{{ groupNotes[0].id }}">See note</a></p>{% endif %}
-    <p class="govuk-body">{{ business }}: {{ rows | length }} applications.{% if complete %} This issue is completed.{% else %} {% if contacted %}The customer has been contacted.{% elif started %}This issue is in progress.{% else %}Select Set to In progress when you begin work on it.{% endif %}{% endif %}</p>
     <p class="govuk-body" style="display:flex; justify-content:space-between; align-items:center;">
       <a class="govuk-link" href="/WaterManagementV12/compare?sbi={{ sbi }}" target="_blank" rel="noopener noreferrer">Compare all applications (opens in new tab)</a>
       <a class="govuk-link" href="/WaterManagementV12/compare.csv?sbi={{ sbi }}" download><svg xmlns="http://www.w3.org/2000/svg" width="16" height="20" viewBox="0 0 16 20" aria-hidden="true" focusable="false" style="vertical-align:-4px; margin-right:4px; color:#0b0c0c;"><path d="M1 1h9l5 5v13H1z" fill="#fff" stroke="currentColor" stroke-width="1.95" stroke-linejoin="round"/><path d="M10 1v5h5" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linejoin="round"/><text x="8" y="16" text-anchor="middle" font-family="Arial, sans-serif" font-size="5.5" font-weight="700" fill="currentColor" stroke="currentColor" stroke-width="0.4">CSV</text></svg>Download as CSV</a>
@@ -95,30 +101,7 @@
       </div>
     </form>
     {% endif %}
-
-    {% if groupNotes.length %}
-    <h2 class="govuk-heading-m govuk-!-margin-top-6" id="groupNotesHeading">Group notes</h2>
-    <table class="govuk-table" aria-labelledby="groupNotesHeading">
-      <thead class="govuk-table__head">
-        <tr class="govuk-table__row">
-          <th scope="col" class="govuk-table__header">Date</th>
-          <th scope="col" class="govuk-table__header">Reason</th>
-          <th scope="col" class="govuk-table__header">Note</th>
-          <th scope="col" class="govuk-table__header">Added by</th>
-        </tr>
-      </thead>
-      <tbody class="govuk-table__body">
-        {% for n in groupNotes %}
-        <tr class="govuk-table__row" id="group-note-{{ n.id }}">
-          <td class="govuk-table__cell">{{ n.display }}</td>
-          <td class="govuk-table__cell">{{ n.reason }}</td>
-          <td class="govuk-table__cell"><div style="white-space:pre-line;">{{ n.note }}</div></td>
-          <td class="govuk-table__cell">{{ n.by }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-    {% endif %}
   </main>
+  </div>
 </div>
 {% endblock %}

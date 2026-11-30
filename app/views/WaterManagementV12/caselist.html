@@ -1,4 +1,4 @@
-{% extends "layouts/main.html" %}
+{% extends "WaterManagementV12/includes/_layout.html" %}
 
 {# Water management caselist. The budgeting panel sits above three tabs over one set
    of 200 cases (no assignment, no paging): Deduplication (SBIs with more than one case, no
@@ -21,8 +21,6 @@
     {% include "WaterManagementV12/includes/_budget-summary.html" %}
   </div>
   {% endif %}
-  {% set activeNavItem = view.tab %}
-  {% include "WaterManagementV12/includes/_list-nav.html" %}
 {% endblock %}
 
 {# Sortable column header: server-side sort (?sort=key&dir=asc|desc) that keeps the tab and search. #}
@@ -41,6 +39,9 @@
 
 {% block content %}
 <div class="govuk-width-container app-caselist-wide">
+  {% set activeNavItem = view.tab %}
+  {% include "WaterManagementV12/includes/_list-nav.html" %}
+  <div class="govuk-tabs__panel">
   <main class="govuk-main-wrapper" id="main-content" role="main" style="padding-top:0;">
 
     {% if view.cleanFlash %}
@@ -161,16 +162,14 @@
     <div id="cases">
 
         {% if view.tab == 'dedupe' %}
-        <div class="govuk-grid-row">
-          <div class="govuk-grid-column-two-thirds">
         <p class="govuk-body">Where SBIs have more than one application, they are listed below. Each SBI is an issue: assign yourself, contact the customer if you need to, then mark it completed.</p>
         <p class="govuk-body govuk-!-margin-bottom-6">{{ view.issuesDone }} of {{ view.issues.length }} issues completed.</p>
         <form method="get" action="/WaterManagementV12/issue-assign" id="issue-assign-form">
-          <button type="submit" id="issue-assign-btn" class="govuk-button" data-module="govuk-button">Assign</button>
+          <button type="submit" id="issue-assign-btn" class="govuk-button" data-module="govuk-button">Reassign issues</button>
           <table class="govuk-table">
             <thead class="govuk-table__head">
               <tr class="govuk-table__row">
-                <th class="govuk-table__header" scope="col">Select</th>
+                <th class="govuk-table__header" scope="col">Reassign</th>
                 <th class="govuk-table__header" scope="col">Issue</th>
                 <th class="govuk-table__header" scope="col">Who</th>
                 <th class="govuk-table__header" scope="col">Status</th>
@@ -179,16 +178,15 @@
             <tbody class="govuk-table__body">
               {% for j in view.issues %}
               <tr class="govuk-table__row">
-                <td class="govuk-table__cell govuk-!-padding-left-1 govuk-!-padding-top-0 govuk-!-padding-bottom-0">
+                <td class="govuk-table__cell govuk-!-padding-left-1 govuk-!-padding-top-0 govuk-!-padding-bottom-0" style="vertical-align:middle;">
                   <div class="govuk-checkboxes__item govuk-checkboxes--small">
                     <input type="checkbox" class="govuk-checkboxes__input" id="issue-{{ j.sbi }}" name="sbi" value="{{ j.sbi }}">
                     <label class="govuk-label govuk-checkboxes__label" for="issue-{{ j.sbi }}"><span class="govuk-visually-hidden">Select SBI {{ j.sbi }}</span></label>
                   </div>
                 </td>
                 <td class="govuk-table__cell">
-                  <a class="govuk-link" href="/WaterManagementV12/issue?sbi={{ j.sbi }}">SBI {{ j.sbi }}: {{ j.business | replace(" Ltd", "") }}</a><br>
+                  <a class="govuk-link" href="/WaterManagementV12/issue?sbi={{ j.sbi }}">SBI {{ j.sbi }}</a><br>
                   <span class="govuk-hint govuk-!-margin-bottom-0">{{ j.count }} applications, {{ j.valueDisplay }}</span>
-                  {% if j.contact %}<br><span class="govuk-body-s">Customer contacted on {{ j.contact.date }}. CRM ID: {{ j.contact.crmId }}. <a class="govuk-link" href="/WaterManagementV12/issue?sbi={{ j.sbi }}#group-note-{{ j.contact.id }}">See note<span class="govuk-visually-hidden"> for SBI {{ j.sbi }}</span></a></span>{% endif %}
                 </td>
                 <td class="govuk-table__cell">{{ j.who or "Not assigned" }}</td>
                 <td class="govuk-table__cell" style="white-space:nowrap; padding-right:20px;">
@@ -199,8 +197,6 @@
             </tbody>
           </table>
         </form>
-          </div>
-        </div>
         {% endif %}
         {% if view.tab == 'ranking' %}
         <p class="govuk-body govuk-!-margin-bottom-4"><a class="govuk-link" id="csvLink" href="/WaterManagementV12/ranking.csv" download><svg xmlns="http://www.w3.org/2000/svg" width="16" height="20" viewBox="0 0 16 20" aria-hidden="true" focusable="false" style="vertical-align:-4px; margin-right:4px;"><path d="M1 1h9l5 5v13H1z" fill="#fff" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 1v5h5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><text x="8" y="16" text-anchor="middle" font-family="Arial, sans-serif" font-size="5.5" font-weight="700" fill="currentColor">CSV</text></svg>Download as CSV</a></p>
@@ -296,6 +292,7 @@
     </div>
 
   </main>
+  </div>
 </div>
 {% endblock %}
 
@@ -343,9 +340,9 @@
   var tiers = {{ view.tiers | dump | safe }};
   var input = document.getElementById('totalBudget');
   var DEFAULT_BUDGET = Number('{{ view.defaultBudget }}');
-  var STORE = 'waterV12TotalBudget';
-  var STORE_A = 'waterV12Attrition';
-  var STORE_P = 'waterV12PassScore';
+  var STORE = 'waterV12TotalBudget{{ 'Early' if waterV12Scenario == 'early' else '' }}';
+  var STORE_A = 'waterV12Attrition{{ 'Early' if waterV12Scenario == 'early' else '' }}';
+  var STORE_P = 'waterV12PassScore{{ 'Early' if waterV12Scenario == 'early' else '' }}';
   var attInput = document.getElementById('attrition');
   var passInput = document.getElementById('passScore');
   var applied = DEFAULT_BUDGET; // the budget everything below actually uses

@@ -11,10 +11,10 @@
   function against(v) { return v > budget ? gbp(v - budget) + ' over budget' : gbp(budget - v) + ' under budget'; }
   function get(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
   var budget = DEFAULT_BUDGET, attrition = 0, pass = null;
-  var sb = get('waterV12TotalBudget'); if (sb && /[0-9]/.test(sb)) budget = parse(sb);
-  var sp = get('waterV12PassScore');
+  var sb = get('waterV12TotalBudget{{ 'Early' if waterV12Scenario == 'early' else '' }}'); if (sb && /[0-9]/.test(sb)) budget = parse(sb);
+  var sp = get('waterV12PassScore{{ 'Early' if waterV12Scenario == 'early' else '' }}');
   if (sp && /[0-9]/.test(sp)) pass = parse(sp);
-  else { var sa = get('waterV12Attrition'); if (sa && /[0-9]/.test(sa)) attrition = Math.min(100, parse(sa)); }
+  else { var sa = get('waterV12Attrition{{ 'Early' if waterV12Scenario == 'early' else '' }}'); if (sa && /[0-9]/.test(sa)) attrition = Math.min(100, parse(sa)); }
 
   var cc = [];
   tiers.reduce(function (n, t, i) { n += t.count; cc[i] = n; return n; }, 0);

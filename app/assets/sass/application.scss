@@ -2276,3 +2276,17 @@
     margin-bottom: 0;
   }
 }
+
+// Water management V1.2 list tabs: the line under the tabs can show through the selected tab at some browser zoom
+// levels (GOV.UK Frontend hides it with a 1px overlap), so paint a strip over the bottom of the selected tab.
+@media (min-width: 641px) {
+  .app-water12-tabs .govuk-tabs__list-item--selected::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: -1px;
+    left: 0;
+    height: 2px;
+    background: #ffffff;
+  }
+}
