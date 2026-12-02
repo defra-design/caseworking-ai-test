@@ -403,7 +403,7 @@ function waterGeneratedProfile (c, loc, salt) {
   const townIx = hh(2246822519, 5) % pl.towns.length
   const town = pl.towns[townIx]
   const pat = WATER_NAME_PATTERNS[(hh(3266489917, 7) + salt * 3) % WATER_NAME_PATTERNS.length]
-  const name = pat[0].replace('S', sur).replace('P', town)
+  const name = pat[0].replace(/\bS\b/, sur).replace(/\bP\b/, town) // whole letters only: not the P of Partnership
   const first = WATER_FIRST_NAMES[hh(2891336453, 9) % WATER_FIRST_NAMES.length]
   const person = first + ' ' + sur
   const slug = name.toLowerCase().replace(/[^a-z]/g, '').slice(0, 22)

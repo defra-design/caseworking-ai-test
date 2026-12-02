@@ -1,7 +1,7 @@
 {% extends "WaterManagementV12/includes/_layout.html" %}
 
 {# Assign one or more Clean the list issues to a caseworker. Mirrors the Grasslands Assign screen. #}
-{% set headerServiceName = "Water management V1.2" %}
+{% set headerServiceName = "Water management V1.0" %}
 
 {% block header %}
   {% include "FRPS-D2/includes/_defra-header.html" %}
@@ -15,7 +15,7 @@
 {% block content %}
 <div class="govuk-width-container">
   <a href="/WaterManagementV12/caselist?tab=dedupe" class="govuk-back-link">Back to clean the list</a>
-  <main class="govuk-main-wrapper" id="main-content" role="main" style="padding-top:20px;">
+  <div class="govuk-main-wrapper" style="padding-top:20px;">
     <div class="govuk-grid-row">
       <div class="govuk-grid-column-two-thirds">
         {% set verb = "Reassign" if anyAssigned else "Assign" %}
@@ -61,7 +61,7 @@
         {% endif %}
       </div>
     </div>
-  </main>
+  </div>
 </div>
 {% endblock %}
 

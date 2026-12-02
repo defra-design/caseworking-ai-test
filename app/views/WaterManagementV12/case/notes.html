@@ -2,7 +2,7 @@
 
 {# Water management case — Notes (Notes | Add a note tabs, as the Grasslands case). #}
 
-{% set headerServiceName = "Water management V1.2" %}
+{% set headerServiceName = "Water management V1.0" %}
 
 {% block header %}
   {% include "FRPS-D2/includes/_defra-header.html" %}
@@ -30,7 +30,7 @@
           <h1 class="govuk-heading-l govuk-!-margin-top-8">All notes</h1>
 
           {% if notes.length == 0 %}
-          <h3 class="govuk-heading-s">There are no notes to display yet</h3>
+          <h2 class="govuk-heading-s">There are no notes to display yet</h2>
           {% else %}
           <h2 class="govuk-heading-m">Case notes</h2>
           <table class="govuk-table">

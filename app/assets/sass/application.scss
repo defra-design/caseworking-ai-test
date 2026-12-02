@@ -2290,3 +2290,75 @@
     background: #ffffff;
   }
 }
+
+// Water management V1.2 All cases: a narrower Business column (long names wrap), leaving more room for the others.
+.app-water12-business { width: 308px; }
+
+// Water management V1.2 "Applications from the same SBI": the case IDs are wider than the fixed columns of
+// .app-lp-list (and may have an R or W tag before them), so items take their own width and wrap.
+.app-lp-list.app-water12-related {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 30px;
+  max-width: none;
+}
+
+// Water management Modelling 0.5: budget key on the left, CSV download on the right of the same line.
+.app-m05-keyrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 30px; }
+.app-m05-keyrow__download { margin-left: auto; }
+
+// Water management Modelling 0.5 score line (Model the list): a number line of five score groups, each with a stats box.
+// Below 960px the line itself is dropped and the boxes stack.
+// GOV.UK only sets Transport through its own classes, so set it here for everything in the line.
+.app-score-line { font-family: "GDS Transport", arial, sans-serif; color: #0b0c0c; }
+.app-score-line__grid { display: grid; grid-template-columns: 76px minmax(0, 1fr) 76px; column-gap: 8px; align-items: start; margin-bottom: 30px; }
+.app-score-line__points { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; align-self: stretch; }
+.app-score-line__point { display: flex; flex-direction: column; margin: 0; }
+.app-score-line__axis, .app-score-line__end-axis { position: relative; height: 64px; }
+.app-score-line__axis::before, .app-score-line__end-axis::before { content: ""; position: absolute; left: 0; right: 0; top: 44px; border-top: 4px solid #0b0c0c; }
+.app-score-line__number { position: absolute; left: 0; right: 0; top: 4px; text-align: center; font-size: 19px; font-weight: 700; }
+.app-score-line__dot { position: absolute; left: 50%; top: 36px; width: 20px; height: 20px; box-sizing: border-box; margin-left: -10px; border: 2px solid #0b0c0c; border-radius: 50%; background: #ffffff; }
+.app-score-line__dot--on { top: 32px; width: 28px; height: 28px; margin-left: -14px; border-width: 4px; background: #00703c; }
+.app-score-line__end { display: flex; flex-direction: column; align-items: center; }
+.app-score-line__end-axis { align-self: stretch; }
+.app-score-line__end:first-child .app-score-line__end-axis { margin-right: -8px; }
+.app-score-line__end:last-child .app-score-line__end-axis { margin-left: -8px; }
+.app-score-line__end-axis::before { border-top-style: dashed; }
+.app-score-line__end-label { position: absolute; left: 0; right: 0; top: 6px; text-align: center; font-size: 16px; color: #505a5f; }
+.app-score-line__arrow {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  box-sizing: border-box; width: 100%; min-height: 72px; margin-top: 8px; border: 2px solid #1d70b8;
+  color: #1d70b8; font-size: 16px; font-weight: 700; text-decoration: none;
+}
+.app-score-line__arrow:visited { color: #1d70b8; }
+.app-score-line__arrow:hover { color: #003078; }
+.app-score-line__arrow[aria-disabled="true"] { border-color: #b1b4b6; color: #505a5f; cursor: default; }
+.app-score-line__arrow:focus, .app-score-line__use:focus { outline: 3px solid transparent; background: #ffdd00; color: #0b0c0c; box-shadow: 0 -2px #ffdd00, 0 4px #0b0c0c; text-decoration: none; }
+.app-score-line:focus, .app-score-line__using:focus { outline: 3px solid #ffdd00; outline-offset: 2px; }
+.app-score-line__box { display: flex; flex-direction: column; flex: 1 1 auto; margin: 0 6px; border: 1px solid #b1b4b6; }
+.app-score-line__box--on { margin: 0 3px; border: 4px solid #00703c; }
+.app-score-line__title { margin: 0; padding: 10px; border-bottom: 1px solid #b1b4b6; background: #f3f2f1; font-size: 19px; }
+.app-score-line__stats { flex: 1 1 auto; margin: 0; padding: 10px; font-size: 19px; }
+.app-score-line__stats dt { font-size: 16px; color: #505a5f; }
+.app-score-line__stats dd { margin: 0; font-weight: 700; }
+.app-score-line__stats dd.app-score-line__cases { margin-bottom: 10px; font-size: 24px; }
+.app-score-line__action { padding: 0 8px 8px; }
+.app-score-line__use, .app-score-line__using, .app-score-line__blocked { display: flex; align-items: center; justify-content: center; min-height: 44px; border: 2px solid #1d70b8; text-align: center; font-size: 19px; font-weight: 700; }
+.app-score-line__using { border-color: #00703c; background: #00703c; color: #ffffff; }
+.app-score-line__blocked { border: 2px dashed #505a5f; color: #505a5f; font-size: 16px; font-weight: 400; }
+.app-score-line__none { margin: 0 6px; padding: 20px 10px; border: 1px dashed #b1b4b6; color: #505a5f; font-size: 16px; text-align: center; }
+// Five columns get narrow here: tighten the boxes so eight-figure totals stay inside them.
+@media (min-width: 960px) and (max-width: 1100px) {
+  .app-score-line__box { margin: 0 3px; }
+  .app-score-line__box--on { margin: 0 1px; }
+  .app-score-line__title, .app-score-line__stats { padding-left: 4px; padding-right: 4px; }
+  .app-score-line__title, .app-score-line__stats { font-size: 16px; }
+  .app-score-line__action { padding: 0 4px 6px; }
+}
+@media (max-width: 959px) {
+  .app-score-line__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); row-gap: 15px; }
+  .app-score-line__points { grid-column: 1 / -1; grid-row: 2; grid-template-columns: minmax(0, 1fr); row-gap: 10px; }
+  .app-score-line__end { grid-row: 1; }
+  .app-score-line__axis, .app-score-line__end-axis { display: none; }
+  .app-score-line__box, .app-score-line__box--on, .app-score-line__none { margin: 0; }
+}

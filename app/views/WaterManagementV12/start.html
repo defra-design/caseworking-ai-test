@@ -5,7 +5,7 @@
 {% set containerClasses = "app-caselist-wide" %}
 {% set headerContainerClasses = "app-caselist-wide" %}
 {% set headerTitleCentred = true %}
-{% set headerServiceName = "Water management V1.2" %}
+{% set headerServiceName = "Water management V1.0" %}
 
 {% block header %}
   {% include "FRPS-D2/includes/_defra-header.html" %}
@@ -13,7 +13,7 @@
 
 {% block content %}
 <div class="govuk-width-container app-caselist-wide">
-  <main class="govuk-main-wrapper" id="main-content" role="main">
+  <div class="govuk-main-wrapper">
     <span class="govuk-caption-l">Caseworking</span>
     <h1 class="govuk-heading-xl">Water management grant</h1>
     <p class="govuk-body">The application window is <strong>{{ view.windowState }}</strong>.</p>
@@ -22,10 +22,10 @@
     {% include "WaterManagementV12/includes/_budget-summary.html" %}
 
     <h2 class="govuk-heading-m govuk-!-margin-top-6">Cleaning issues</h2>
-    <p class="govuk-body">{{ view.issues.length }} Issues: {{ counts.started }} In progress, {{ counts.new }} not started{% if counts.contacted %}, {{ counts.contacted }} Contacted customer{% endif %}{% if counts.done %}, {{ counts.done }} Completed{% endif %}</p>
+    <p class="govuk-body">{{ view.issues.length }} Issues: {{ counts.started }} In progress, {{ counts.new }} not started{% if counts.contacted %}, {{ counts.contacted }} Contacted customer{% endif %}{% if counts.done %}, {{ counts.done }} Resolved{% endif %}</p>
 
     <p class="govuk-body govuk-!-margin-top-6"><a class="govuk-link" href="/WaterManagementV12/caselist?tab=dedupe">Go to cleaning and modelling</a></p>
-  </main>
+  </div>
 </div>
 {% endblock %}
 

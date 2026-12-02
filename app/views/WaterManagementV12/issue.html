@@ -1,15 +1,15 @@
 {% extends "WaterManagementV12/includes/_layout.html" %}
 
 {# Clean the list: one issue = the applications on one SBI. 
-   Open: Check complete (primary) and Save progress (secondary). Completed: read only, Re-open checks. #}
+   Open: Check complete (primary) and Save progress (secondary). Resolved: no actions. #}
 {% set containerClasses = "app-caselist-wide" %}
 {% set headerContainerClasses = "app-caselist-wide" %}
 {% set headerTitleCentred = true %}
-{% set headerServiceName = "Water management V1.2" %}
+{% set headerServiceName = "Water management V1.0" %}
 
 {% block header %}
   {% include "FRPS-D2/includes/_defra-header.html" %}
-  <div class="govuk-width-container app-caselist-wide" style="padding-top:20px;">
+  <div class="govuk-width-container app-caselist-wide" style="padding-top:20px;" role="region" aria-label="Budget summary">
     {% include "WaterManagementV12/includes/_budget-summary.html" %}
   </div>
 {% endblock %}
@@ -25,8 +25,8 @@
   <div class="govuk-tabs__panel">
   <a href="/WaterManagementV12/caselist?tab=dedupe" class="govuk-back-link">Back to clean the list</a>
 
-  <main class="govuk-main-wrapper" id="main-content" role="main" style="padding-top:0;">
-    <h1 class="govuk-heading-l">SBI {{ sbi }}: {% if complete %}<strong class="govuk-tag govuk-tag--green" style="max-width:none; vertical-align:top; position:relative; top:7px;">Completed</strong>{% elif contacted %}<strong class="govuk-tag govuk-tag--yellow" style="max-width:none; vertical-align:top; position:relative; top:7px;">Contacted customer</strong>{% elif started %}<strong class="govuk-tag govuk-tag--turquoise" style="max-width:none; vertical-align:top; position:relative; top:7px;">In progress</strong>{% else %}<strong class="govuk-tag govuk-tag--blue" style="max-width:none; vertical-align:top; position:relative; top:7px;">Not started</strong>{% endif %}</h1>
+  <div class="govuk-main-wrapper" style="padding-top:0;">
+    <h1 class="govuk-heading-l">SBI {{ sbi }}: {% if complete %}<strong class="govuk-tag govuk-tag--green" style="max-width:none; vertical-align:top; position:relative; top:7px;">Resolved</strong>{% elif contacted %}<strong class="govuk-tag govuk-tag--yellow" style="max-width:none; vertical-align:top; position:relative; top:7px;">Contacted customer</strong>{% elif started %}<strong class="govuk-tag govuk-tag--turquoise" style="max-width:none; vertical-align:top; position:relative; top:7px;">In progress</strong>{% else %}<strong class="govuk-tag govuk-tag--blue" style="max-width:none; vertical-align:top; position:relative; top:7px;">Not started</strong>{% endif %}</h1>
     <p class="govuk-body"><strong>Assigned to:</strong> {{ who or "Not assigned" }}</p>
     <p class="govuk-body" style="display:flex; justify-content:space-between; align-items:center;">
       <a class="govuk-link" href="/WaterManagementV12/compare?sbi={{ sbi }}" target="_blank" rel="noopener noreferrer">Compare all applications (opens in new tab)</a>
@@ -77,14 +77,8 @@
     <p class="govuk-body">The total value of projects is {{ openTotalDisplay }}. Maximum per SBI is {{ capDisplay }}.</p>
     {% endif %}
 
+    {# A resolved issue has no actions. #}
     {% if complete %}
-    <form method="post" action="/WaterManagementV12/issue-reopen" novalidate>
-      <input type="hidden" name="sbi" value="{{ sbi }}">
-      <div class="govuk-button-group">
-        <button type="submit" class="govuk-button" data-module="govuk-button">Re-open checks</button>
-        <a class="govuk-link" href="/WaterManagementV12/caselist?tab=dedupe">Cancel and return</a>
-      </div>
-    </form>
     {% elif not started and not contacted %}
     <form method="post" action="/WaterManagementV12/issue-start" novalidate>
       <input type="hidden" name="sbi" value="{{ sbi }}">
@@ -97,11 +91,11 @@
       <input type="hidden" name="sbi" value="{{ sbi }}">
       <div class="govuk-button-group">
         {% if not contacted %}<button type="submit" formaction="/WaterManagementV12/issue-contact" class="govuk-button" data-module="govuk-button">Contact customer</button>{% endif %}
-        <button type="submit" class="govuk-button{% if not contacted %} govuk-button--secondary{% endif %}" data-module="govuk-button">Completed</button>
+        <button type="submit" class="govuk-button{% if not contacted %} govuk-button--secondary{% endif %}" data-module="govuk-button">Mark as resolved</button>
       </div>
     </form>
     {% endif %}
-  </main>
+  </div>
   </div>
 </div>
 {% endblock %}
