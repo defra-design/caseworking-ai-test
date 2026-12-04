@@ -1,0 +1,39 @@
+{% extends "WaterManagementM06/includes/_layout.html" %}
+{% block pageTitle %}Confirm SBI {{ sbi }} is resolved – Water management – GOV.UK{% endblock %}
+
+{# Check complete: confirmation, whatever state the issue is in. Confirm sets the issue to Resolved. #}
+{% set containerClasses = "app-caselist-wide" %}
+{% set headerContainerClasses = "app-caselist-wide" %}
+{% set headerTitleCentred = true %}
+{% set headerServiceName = "Water management Modelling 0.6" + waterM06Variant %}
+
+{% block header %}
+  {% include "FRPS-D2/includes/_defra-header.html" %}
+{% endblock %}
+
+{% block content %}
+<div class="govuk-width-container app-caselist-wide">
+  {% set activeNavItem = 'dedupe' %}
+  {% include "WaterManagementM06/includes/_list-nav.html" %}
+  <div class="govuk-tabs__panel">
+  <a href="/WaterManagementM06/issue?sbi={{ sbi }}" class="govuk-back-link">Back</a>
+
+  <div class="govuk-main-wrapper" style="padding-top:0;">
+    <div class="govuk-grid-row">
+      <div class="govuk-grid-column-two-thirds">
+        <h1 class="govuk-heading-l">Are you sure SBI {{ sbi }} is resolved?</h1>
+        <p class="govuk-body">{{ business }}</p>
+
+        <form method="post" action="/WaterManagementM06/issue-complete" novalidate>
+          <input type="hidden" name="sbi" value="{{ sbi }}">
+          <div class="govuk-button-group">
+            <button type="submit" class="govuk-button" data-module="govuk-button">Confirm</button>
+            <a class="govuk-link" href="/WaterManagementM06/issue?sbi={{ sbi }}">Cancel and return</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  </div>
+</div>
+{% endblock %}

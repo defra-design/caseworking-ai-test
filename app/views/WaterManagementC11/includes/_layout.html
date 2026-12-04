@@ -1,0 +1,18 @@
+{# Layout for every Water management V1.1 (REFERENCE, do not change) page: the usual layout plus Clear data (back to the start: window open,
+   45 applications) and Window closed in the footer.
+   waterC11Scenario ('early' = window open, 'current' = window closed) is set for every V1.1 request in routes.js. #}
+{% extends "layouts/main.html" %}
+
+{# govukFooter, not footer: overriding the outer block would drop the template's <footer> landmark. #}
+{% block govukFooter %}
+  {{ govukFooter({
+    containerClasses: "app-caselist-wide",
+    meta: {
+      visuallyHiddenTitle: "Prototype controls",
+      items: [
+        { href: "/manage-prototype/clear-data", text: "Clear data" },
+        { href: "/WaterManagementC11/window-closed", text: "Window closed" + (" (showing)" if waterC11Scenario == "current" else "") }
+      ]
+    }
+  }) }}
+{% endblock %}

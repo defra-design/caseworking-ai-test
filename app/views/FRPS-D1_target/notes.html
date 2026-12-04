@@ -4,7 +4,7 @@
   <header class="defra-internal-header" role="banner">
     <div class="govuk-width-container">
       <div class="defra-logo">
-          <a href="https://www.gov.uk/government/organisations/department-for-environment-food-rural-affairs" title="Go to the Defra Design Library homepage" class="defra-logo__link">
+          <a href="/" title="Go to the Defra Design Library homepage" class="defra-logo__link">
             <span class="c-defra-logo__title govuk-visually-hidden">Department for Environment Food &amp; Rural Affairs</span>
           </a>
       </div>
@@ -95,7 +95,7 @@
             </a>
           </li>
           <li class="govuk-service-navigation__item-c2  govuk-service-navigation__item--active">
-            <a class="govuk-service-navigation__link" href="#">
+            <a class="govuk-service-navigation__link" href="notes">
               <strong class="govuk-service-navigation__active-fallback">Notes</strong>
             </a>
           </li>
@@ -120,148 +120,105 @@
     </div>
   </div>
 </div>
-<form action="test3" method="post">
-    <div class="govuk-tabs govuk-!-margin-top-6" data-module="govuk-tabs">
-  <ul class="govuk-tabs__list">
-    <li class="govuk-tabs__list-item govuk-tabs__list-item--selected">
-        Notes
-    </li>
-    <li class="govuk-tabs__list-item">
-      <a href="add-a-note">
-        Add a note
-      </a>
-    </li>
-  </ul>
-  <div class="govuk-tabs__panel" id="Notes">
-<div class="govuk-grid-row">
-  <div class="govuk-grid-column-full-width">
-     
-<div class="govuk-form-group govuk-!-padding-left-3 govuk-!-padding-right-2">
-  <fieldset class="govuk-fieldset" aria-describedby="regKeeper-hint">
-    <legend class="govuk-fieldset__legend govuk-fieldset__legend--l">
-      <h1 class="govuk-fieldset__heading govuk-!-margin-top-8">
-    All notes
-      </h1>
-    </legend>
 
-    
-<div class="govuk-form-group">
+<h1 class="govuk-heading-l govuk-!-margin-top-8">Notes</h1>
+<a href="add-a-note" role="button" draggable="false" class="govuk-button" data-module="govuk-button">Add note</a>
 
 <table class="govuk-table" data-module="moj-sortable-table">
-
-
   <thead class="govuk-table__head">
     <tr class="govuk-table__row">
-
-      <th scope="col" class="govuk-table__header custom-width-120" aria-sort="ascending">Date</th>
-      <th scope="col" class="govuk-table__header " aria-sort="none">Type</th>
-
+      <th scope="col" class="govuk-table__header custom-width-120" aria-sort="descending">Date</th>
+      <th scope="col" class="govuk-table__header custom-width-110" aria-sort="none">Type</th>
       <th scope="col" class="govuk-table__header notes-width">Note</th>
-
-      <th scope="col" class="govuk-table__header custom-width-110" aria-sort="none">Added by</th>
-
+      <th scope="col" class="govuk-table__header custom-width-160" aria-sort="none">Added by</th>
     </tr>
-  </thead> 
-
+  </thead>
   <tbody class="govuk-table__body">
-    {# Rows appear as the caseworker decides tasks and the application (newest first). #}
-    {% if (data.decision1) %}
+    {% for n in addedNotes %}
     <tr class="govuk-table__row">
-      <td class="govuk-table__cell">12 Sept 2025</td>
-      <td class="govuk-table__cell">Application decision: {{ data['decision1'] }}</td>
-      <td class="govuk-table__cell">{{ data['filteredReviewNote'] }}</td>
-      <td class="govuk-table__cell">A Jones</td>
-    </tr>
-    {% endif %}
-    {% if (data.noteActionAgreeTask2) %}
-    <tr class="govuk-table__row">
-      <td class="govuk-table__cell">12 Sept 2025</td>
-      <td class="govuk-table__cell">Task: Notify customer that draft agreement is ready – {{ data['noteActionAgreeTask2'] }}</td>
-      <td class="govuk-table__cell">{{ data['filteredNote2A'] }}</td>
-      <td class="govuk-table__cell">A Jones</td>
-    </tr>
-    {% endif %}
-    {% if (data.noteActionAgreeTask1) %}
-    <tr class="govuk-table__row">
-      <td class="govuk-table__cell">12 Sept 2025</td>
-      <td class="govuk-table__cell">Task: Check draft funding agreement – {{ data['noteActionAgreeTask1'] }}</td>
-      <td class="govuk-table__cell">{{ data['filteredNote1A'] }}</td>
-      <td class="govuk-table__cell">A Jones</td>
-    </tr>
-    {% endif %}
-    {% if (data.noteActionTask6) %}
-    <tr class="govuk-table__row">
-      <td class="govuk-table__cell">12 Sept 2025</td>
-      <td class="govuk-table__cell">Task: Review scheme budget as a finance officer – {{ data['noteActionTask6'] }}</td>
-      <td class="govuk-table__cell">{{ data['filteredNote6'] }}</td>
-      <td class="govuk-table__cell">A Jones</td>
-    </tr>
-    {% endif %}
-    {% if (data.noteActionTask5) %}
-    <tr class="govuk-table__row">
-      <td class="govuk-table__cell">12 Sept 2025</td>
-      <td class="govuk-table__cell">Task: Check payment amount – {{ data['noteActionTask5'] }}</td>
-      <td class="govuk-table__cell">{{ data['filteredNote5'] }}</td>
-      <td class="govuk-table__cell">A Jones</td>
-    </tr>
-    {% endif %}
-    {% if (data.noteActionTask3) %}
-    <tr class="govuk-table__row">
-      <td class="govuk-table__cell">12 Sept 2025</td>
-      <td class="govuk-table__cell">Task: Check if any land parcels are within an SSSI – {{ data['noteActionTask3'] }}</td>
-      <td class="govuk-table__cell">{{ data['filteredNote3'] }}</td>
-      <td class="govuk-table__cell">A Jones</td>
-    </tr>
-    {% endif %}
-    {% if (data.noteActionTask2) %}
-    <tr class="govuk-table__row">
-      <td class="govuk-table__cell">12 Sept 2025</td>
-      <td class="govuk-table__cell">Task: Review land parcel rule calculations – {{ data['noteActionTask2'] }}</td>
-      <td class="govuk-table__cell">{{ data['filteredNote2'] }}</td>
-      <td class="govuk-table__cell">A Jones</td>
-    </tr>
-    {% endif %}
-    {% if (data.noteActionTask1) %}
-    <tr class="govuk-table__row">
-      <td class="govuk-table__cell">12 Sept 2025</td>
-      <td class="govuk-table__cell">Task: Check customer details – {{ data['noteActionTask1'] }}</td>
-      <td class="govuk-table__cell">{{ data['filteredNote1'] }}</td>
-      <td class="govuk-table__cell">A Jones</td>
-    </tr>
-    {% endif %}
-    {# Case history before review started. #}
-    <tr class="govuk-table__row">
-      <td class="govuk-table__cell">11 Sept 2025</td>
+      <td class="govuk-table__cell" data-sort-value="{{ n.sort }}">{{ n.date }}</td>
       <td class="govuk-table__cell">General</td>
-      <td class="govuk-table__cell">Reviewed submitted SFI application</td>
+      <td class="govuk-table__cell"><div style="white-space:pre-line;">{{ n.note }}</div></td>
+      <td class="govuk-table__cell">{{ n.by }}</td>
+    </tr>
+    {% endfor %}
+    {% if data.filteredReviewNote and data.filteredReviewNote.length %}
+    <tr class="govuk-table__row">
+      <td class="govuk-table__cell" data-sort-value="2025091209">12 Sep 2025</td>
+      <td class="govuk-table__cell">Stage</td>
+      <td class="govuk-table__cell"><div style="white-space:pre-line;">{{ data['filteredReviewNote'] }}</div></td>
+      <td class="govuk-table__cell">A Jones</td>
+    </tr>
+    {% endif %}
+    {% if data.filteredNote2A and data.filteredNote2A.length %}
+    <tr class="govuk-table__row">
+      <td class="govuk-table__cell" data-sort-value="2025091208">12 Sep 2025</td>
+      <td class="govuk-table__cell">Task</td>
+      <td class="govuk-table__cell"><div style="white-space:pre-line;">{{ data['filteredNote2A'] }}</div></td>
+      <td class="govuk-table__cell">A Jones</td>
+    </tr>
+    {% endif %}
+    {% if data.filteredNote1A and data.filteredNote1A.length %}
+    <tr class="govuk-table__row">
+      <td class="govuk-table__cell" data-sort-value="2025091207">12 Sep 2025</td>
+      <td class="govuk-table__cell">Task</td>
+      <td class="govuk-table__cell"><div style="white-space:pre-line;">{{ data['filteredNote1A'] }}</div></td>
+      <td class="govuk-table__cell">A Jones</td>
+    </tr>
+    {% endif %}
+    {% if data.filteredNote6 and data.filteredNote6.length %}
+    <tr class="govuk-table__row">
+      <td class="govuk-table__cell" data-sort-value="2025091206">12 Sep 2025</td>
+      <td class="govuk-table__cell">Task</td>
+      <td class="govuk-table__cell"><div style="white-space:pre-line;">{{ data['filteredNote6'] }}</div></td>
+      <td class="govuk-table__cell">A Jones</td>
+    </tr>
+    {% endif %}
+    {% if data.filteredNote5 and data.filteredNote5.length %}
+    <tr class="govuk-table__row">
+      <td class="govuk-table__cell" data-sort-value="2025091205">12 Sep 2025</td>
+      <td class="govuk-table__cell">Task</td>
+      <td class="govuk-table__cell"><div style="white-space:pre-line;">{{ data['filteredNote5'] }}</div></td>
+      <td class="govuk-table__cell">A Jones</td>
+    </tr>
+    {% endif %}
+    {% if data.filteredNote3 and data.filteredNote3.length %}
+    <tr class="govuk-table__row">
+      <td class="govuk-table__cell" data-sort-value="2025091204">12 Sep 2025</td>
+      <td class="govuk-table__cell">Task</td>
+      <td class="govuk-table__cell"><div style="white-space:pre-line;">{{ data['filteredNote3'] }}</div></td>
+      <td class="govuk-table__cell">A Jones</td>
+    </tr>
+    {% endif %}
+    {% if data.filteredNote2 and data.filteredNote2.length %}
+    <tr class="govuk-table__row">
+      <td class="govuk-table__cell" data-sort-value="2025091203">12 Sep 2025</td>
+      <td class="govuk-table__cell">Task</td>
+      <td class="govuk-table__cell"><div style="white-space:pre-line;">{{ data['filteredNote2'] }}</div></td>
+      <td class="govuk-table__cell">A Jones</td>
+    </tr>
+    {% endif %}
+    {% if data.filteredNote1 and data.filteredNote1.length %}
+    <tr class="govuk-table__row">
+      <td class="govuk-table__cell" data-sort-value="2025091202">12 Sep 2025</td>
+      <td class="govuk-table__cell">Task</td>
+      <td class="govuk-table__cell"><div style="white-space:pre-line;">{{ data['filteredNote1'] }}</div></td>
+      <td class="govuk-table__cell">A Jones</td>
+    </tr>
+    {% endif %}
+    <tr class="govuk-table__row">
+      <td class="govuk-table__cell" data-sort-value="2025091100">11 Sep 2025</td>
+      <td class="govuk-table__cell">General</td>
+      <td class="govuk-table__cell"><div style="white-space:pre-line;">Reviewed submitted SFI application</div></td>
       <td class="govuk-table__cell">A Jones</td>
     </tr>
     <tr class="govuk-table__row">
-      <td class="govuk-table__cell">10 Sept 2025</td>
+      <td class="govuk-table__cell" data-sort-value="2025091000">10 Sep 2025</td>
       <td class="govuk-table__cell">Assignment</td>
-      <td class="govuk-table__cell">Assigned application to myself</td>
+      <td class="govuk-table__cell"><div style="white-space:pre-line;">Assigned application to myself</div></td>
       <td class="govuk-table__cell">A Jones</td>
     </tr>
   </tbody>
 </table>
-</fieldset>
-</div>
-
-
-
-
-
-  </div>
-
-
-    </form>
-
-
-</div>
-</div>
-
-
-
-
 
 {% endblock %}

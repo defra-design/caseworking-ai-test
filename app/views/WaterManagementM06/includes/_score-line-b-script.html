@@ -1,0 +1,70 @@
+// 0.6b: the items are built once and updated in place, so focus stays on the button that was used.
+var SHOWN = 5;
+var showAll = false;
+var list = document.getElementById('linePoints');
+function fact(label, value) { return '<div><dt>' + label + '</dt><dd>' + value + '</dd></div>'; }
+list.innerHTML = tiers.map(function (t, i) {
+  return '<li class="app-m06b__item" hidden>' +
+    '<div class="app-m06b__axis" aria-hidden="true"><span>' + t.score + '%</span><i></i></div>' +
+    '<div class="app-m06b__cell"><div class="app-m06b__card">' +
+    '<h3 class="app-m06b__title" tabindex="-1"></h3>' +
+    '<div class="app-m06b__row"><dl class="app-m06b__facts">' + fact('Cases included', cc[i]) + fact('Total value', gbp(t.cumulative)) + '</dl>' +
+    '<button type="button" class="app-m06b__use" data-index="' + i + '"></button>' +
+    '<p class="app-m06b__blocked"></p></div>' +
+    '<div class="app-m06b__more" hidden></div>' +
+    '</div></div></li>';
+}).join('');
+if (!tiers.length) list.innerHTML = '<li class="govuk-body">No scores to show.</li>';
+var items = list.querySelectorAll('.app-m06b__item');
+var section = list.closest('.app-m06b');
+var toggles = section.querySelectorAll('.app-m06b__all');
+
+function drawLine(budget, L) {
+  var used = L.k - 1;
+  // Index of the highest score in the five: the score in use sits in the middle where it can.
+  var first = Math.max(0, Math.min(tiers.length - SHOWN, used - 2));
+  tiers.forEach(function (t, i) {
+    var item = items[i], on = i === used, ok = on || usable(i, L);
+    item.hidden = !showAll && (i < first || i >= first + SHOWN);
+    item.classList.toggle('app-m06b__item--on', on);
+    var button = item.querySelector('.app-m06b__use'), blocked = item.querySelector('.app-m06b__blocked'), more = item.querySelector('.app-m06b__more');
+    // The score in use says so in its header and has no button.
+    item.querySelector('.app-m06b__title').textContent = (on ? 'Currently using ' : 'Score ') + t.score + '%';
+    button.hidden = on || !ok;
+    button.textContent = 'Use ' + t.score + '%';
+    blocked.hidden = ok;
+    blocked.textContent = ok ? '' : 'Over the budget'; // only when no score fits the budget
+    more.hidden = !on;
+    more.innerHTML = !on ? '' : '<dl class="govuk-summary-list">' +
+      [['Pass score', t.score + '%'], ['Cases in the group', t.count], ['Against the budget', overUnder(t.cumulative)]].map(function (f) {
+        return '<div class="govuk-summary-list__row"><dt class="govuk-summary-list__key">' + f[0] + '</dt><dd class="govuk-summary-list__value">' + f[1] + '</dd></div>';
+      }).join('') + '</dl>' +
+      (windowClosed ? progressForm(i, L) : '<p class="govuk-body govuk-!-margin-bottom-0">You can progress the list once the application window closes.</p>');
+  });
+  // Both ends offer the same switch.
+  section.querySelectorAll('.app-m06b__end--all').forEach(function (row) { row.classList.toggle('app-m06b__end--hide-button', tiers.length <= SHOWN); });
+  toggles.forEach(function (button) {
+    button.querySelector('.app-m06b__icon--out').toggleAttribute('hidden', showAll);
+    button.querySelector('.app-m06b__icon--back').toggleAttribute('hidden', !showAll);
+    button.querySelector('.app-m06b__all-text').textContent = showAll ? 'Show five scores' : 'Show all scores';
+  });
+  var last = Math.min(tiers.length, first + SHOWN) - 1;
+  document.getElementById('lineStatus').textContent = !tiers.length ? '' : (showAll ? 'Showing all ' + tiers.length + ' scores.' : 'Showing scores ' + tiers[first].score + '% to ' + tiers[last].score + '%.') + (used < 0 ? '' : ' Using ' + tiers[used].score + '%.');
+}
+function budgetChanged() {} // the five always follow the score in use
+
+toggles.forEach(function (button) {
+  button.addEventListener('click', function () {
+    showAll = !showAll;
+    redraw();
+    button.scrollIntoView({ block: 'nearest' }); // the list changes height, so keep the button in sight
+  });
+});
+list.addEventListener('click', function (ev) {
+  var button = ev.target.closest && ev.target.closest('.app-m06b__use');
+  if (!button) return;
+  var i = Number(button.getAttribute('data-index'));
+  useScore(i);
+  redraw();
+  items[i].querySelector('.app-m06b__title').focus(); // the button has gone, so focus the header that replaced it
+});

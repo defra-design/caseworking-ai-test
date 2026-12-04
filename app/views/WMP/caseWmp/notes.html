@@ -9,9 +9,11 @@
 {% include "WMP/includes/_caseWmp-nav.html" %}
 
 <div class="govuk-grid-row">
-  <div class="govuk-grid-column-two-thirds">
+  <div class="govuk-grid-column-full">
     <h1 class="govuk-heading-l govuk-!-margin-top-6">Notes</h1>
-    <p class="govuk-body">Case notes will appear here.</p>
+    <a href="add-a-note" role="button" draggable="false" class="govuk-button" data-module="govuk-button">Add note</a>
+    {% include "includes/_added-notes-table.html" %}
+    {% if not addedNotes.length %}<p class="govuk-body">Case notes will appear here.</p>{% endif %}
   </div>
 </div>
 {% endblock %}

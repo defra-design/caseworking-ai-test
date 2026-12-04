@@ -1,0 +1,58 @@
+{% extends "WaterManagementC11/includes/_layout.html" %}
+
+{# Add note: a note on the issue, without contacting the customer. Confirm adds it to the Group notes and as a case note
+   on each application. The status does not change. #}
+{% set containerClasses = "app-caselist-wide" %}
+{% set headerContainerClasses = "app-caselist-wide" %}
+{% set headerTitleCentred = true %}
+{% set headerServiceName = "Water management V1.1" %}
+
+{% block header %}
+  {% include "FRPS-D2/includes/_defra-header.html" %}
+{% endblock %}
+
+{% block content %}
+<div class="govuk-width-container app-caselist-wide">
+  {% set activeNavItem = 'dedupe' %}
+  {% include "WaterManagementC11/includes/_list-nav.html" %}
+  <div class="govuk-tabs__panel">
+  <a href="/WaterManagementC11/issue?sbi={{ sbi }}" class="govuk-back-link">Back</a>
+
+  <div class="govuk-main-wrapper" style="padding-top:0;">
+    <div class="govuk-grid-row">
+      <div class="govuk-grid-column-two-thirds">
+        {% if error %}
+        <div class="govuk-error-summary" data-module="govuk-error-summary">
+          <div role="alert">
+            <h2 class="govuk-error-summary__title">There is a problem</h2>
+            <div class="govuk-error-summary__body">
+              <ul class="govuk-list govuk-error-summary__list">
+                <li><a href="#issueNote">{{ error }}</a></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+
+        <span class="govuk-caption-l">SBI {{ sbi }}: {{ business }}</span>
+        <h1 class="govuk-heading-l">Add note</h1>
+
+        <form method="post" action="/WaterManagementC11/issue-note" novalidate>
+          <input type="hidden" name="sbi" value="{{ sbi }}">
+          <div class="govuk-form-group{% if error %} govuk-form-group--error{% endif %}">
+            <label class="govuk-label govuk-label--s" for="issueNote">Note</label>
+            <div id="issueNote-hint" class="govuk-hint">This is saved as a case note on each of the {{ count }} applications.</div>
+            {% if error %}<p id="issueNote-error" class="govuk-error-message"><span class="govuk-visually-hidden">Error:</span> {{ error }}</p>{% endif %}
+            <textarea class="govuk-textarea{% if error %} govuk-textarea--error{% endif %}" id="issueNote" name="issueNote" rows="5" aria-describedby="issueNote-hint{% if error %} issueNote-error{% endif %}"></textarea>
+          </div>
+          <div class="govuk-button-group">
+            <button type="submit" class="govuk-button" data-module="govuk-button">Confirm</button>
+            <a class="govuk-link" href="/WaterManagementC11/issue?sbi={{ sbi }}">Cancel and return</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  </div>
+</div>
+{% endblock %}

@@ -9,18 +9,8 @@
 {% set activeNavItem = "notes" %}
 {% include "cases/case5/includes/_case-nav.html" %}
 <form action="test3" method="post">
-    <div class="govuk-tabs govuk-!-margin-top-6" data-module="govuk-tabs">
-  <ul class="govuk-tabs__list">
-    <li class="govuk-tabs__list-item govuk-tabs__list-item--selected">
-        Notes
-    </li>
-    <li class="govuk-tabs__list-item">
-      <a href="add-a-note">
-        Add a note
-      </a>
-    </li>
-  </ul>
-  <div class="govuk-tabs__panel" id="Notes">
+    <div class="govuk-!-margin-top-6">
+  <div id="Notes">
 <div class="govuk-grid-row">
   <div class="govuk-grid-column-full-width">
      
@@ -32,6 +22,10 @@
       </h1>
     </legend>
 
+<a href="add-a-note" role="button" draggable="false" class="govuk-button" data-module="govuk-button">Add note</a>
+{% include "includes/_added-notes-table.html" %}
+
+
     
 <div class="govuk-form-group">
 
@@ -39,7 +33,7 @@
 
 {% if not data.decision1 and not data.noteActionTask6 and not data.noteActionTask5 and not data.noteActionTask4 and not data.noteActionTask3 and not data.noteActionTask2 and not data.noteActionTask1 %} 
 
-  <H3 class="govuk-heading-s">There are no notes to display yet</H3>
+  {% if not addedNotes.length %}<H3 class="govuk-heading-s">There are no notes to display yet</H3>{% endif %}
 
 {% else %}
 

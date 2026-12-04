@@ -1,0 +1,14 @@
+{% extends "layouts/main.html" %}
+{% block header %}
+  {% include "FRPS-D2/includes/_defra-header.html" %}
+  {% include "FRPS-D2/includes/_case-context-strip.html" %}
+{% endblock %}
+
+ 
+{% block content %}
+{% set activeNavItem = "notes" %}
+{% include "FRPS-D2/includes/_case-nav.html" %}
+
+{% include "includes/_add-note-form.html" %}
+
+{% endblock %}

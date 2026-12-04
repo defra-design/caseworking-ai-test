@@ -1,0 +1,18 @@
+{# Layout for every Water management Modelling 0.6 page: the usual layout plus Clear data (back to the start: window open,
+   45 applications) and Window closed in the footer.
+   waterM06Scenario ('early' = window open, 'current' = window closed) is set for every Modelling 0.6 request in routes.js. #}
+{% extends "layouts/main.html" %}
+
+{# govukFooter, not footer: overriding the outer block would drop the template's <footer> landmark. #}
+{% block govukFooter %}
+  {{ govukFooter({
+    containerClasses: "app-caselist-wide",
+    meta: {
+      visuallyHiddenTitle: "Prototype controls",
+      items: [
+        { href: "/manage-prototype/clear-data", text: "Clear data" },
+        { href: "/WaterManagementM06/window-closed", text: "Window closed" + (" (showing)" if waterM06Scenario == "current" else "") }
+      ]
+    }
+  }) }}
+{% endblock %}

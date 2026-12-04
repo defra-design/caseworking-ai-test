@@ -2362,3 +2362,89 @@
   .app-score-line__axis, .app-score-line__end-axis { display: none; }
   .app-score-line__box, .app-score-line__box--on, .app-score-line__none { margin: 0; }
 }
+
+// Water management Modelling 0.6: same key row as 0.5, and the score line as a vertical stack.
+.app-m06-keyrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 30px; }
+.app-m06-keyrow__download { margin-left: auto; }
+// The score line uses the GOV.UK accordion's own classes; only these are extra.
+.app-m06-line { max-width: 640px; }
+.app-m06-line__total { display: inline-block; margin-left: 15px; }
+@media (max-width: 400px) { .app-m06-line__total { display: block; margin-left: 0; } }
+.app-m06-line__using[hidden] { display: none; }
+// Let the budget cards wrap on very narrow screens (WCAG reflow at 320px).
+@media (max-width: 400px) {
+  .app-m06-summary.app-m06-summary .app-stat-card p { white-space: normal; }
+}
+
+// ----- Modelling 0.6b: vertical number line -----
+.app-m06b { max-width: 720px; font-family: "GDS Transport", arial, sans-serif; color: #0b0c0c; }
+.app-m06b [hidden], .app-m06c [hidden] { display: none !important; }
+.app-m06b__list { margin: 0; padding: 0; list-style: none; }
+.app-m06b__end, .app-m06b__item { display: grid; grid-template-columns: 84px minmax(0, 1fr); }
+.app-m06b__axis { position: relative; font-size: 19px; font-weight: bold; }
+.app-m06b__axis::before { content: ""; position: absolute; left: 70px; top: 0; bottom: 0; border-left: 4px solid #0b0c0c; }
+.app-m06b__axis--end { min-height: 72px; font-size: 16px; font-weight: normal; color: #484949; }
+.app-m06b__axis--end::before { border-left-style: dashed; }
+.app-m06b__axis span { position: absolute; left: 0; top: 24px; }
+.app-m06b__axis i { position: absolute; box-sizing: border-box; left: 62px; top: 24px; width: 20px; height: 20px; border: 2px solid #0b0c0c; border-radius: 50%; background: #ffffff; }
+.app-m06b__item--on .app-m06b__axis i { left: 58px; top: 20px; width: 28px; height: 28px; border-width: 4px; background: #00703c; }
+.app-m06b__cell { padding: 6px 0 6px 12px; align-self: center; }
+.app-m06b__card { border: 1px solid #b1b4b6; }
+.app-m06b__item--on .app-m06b__card { border: 4px solid #00703c; }
+.app-m06b__title { margin: 0; padding: 10px 15px; background: #f3f2f1; border-bottom: 1px solid #b1b4b6; font-size: 19px; }
+.app-m06b__row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 30px; padding: 12px 10px; }
+.app-m06b__facts { display: flex; flex: 1 1 140px; flex-wrap: wrap; gap: 8px 30px; margin: 0; }
+.app-m06b__facts dt { font-size: 16px; color: #484949; }
+.app-m06b__facts dd { margin: 0; font-size: 24px; font-weight: bold; }
+.app-m06b__use, .app-m06b__blocked { box-sizing: border-box; flex: 0 1 190px; min-height: 44px; margin: 0; padding: 8px 14px; text-align: center; font-family: inherit; font-size: 19px; }
+.app-m06b__use { border: 2px solid #1d70b8; background: #ffffff; color: #1d70b8; font-weight: bold; cursor: pointer; }
+.app-m06b__item--on .app-m06b__title { border-bottom-color: #1d70b8; background: #1d70b8; color: #ffffff; }
+.app-m06b__title:focus { outline: 3px solid transparent; background: #ffdd00; color: #0b0c0c; box-shadow: inset 0 -4px #0b0c0c; }
+.app-m06b__item--on .app-m06b__title:focus { background: #ffdd00; color: #0b0c0c; }
+@media (min-width: 641px) { .app-m06b__more .govuk-summary-list__value { text-align: right; } }
+.app-m06b__more .govuk-summary-list__key { font-weight: 400; }
+.app-m06b__more .govuk-summary-list__value { font-weight: 700; }
+.app-m06b__blocked { border: 2px dashed #484949; color: #484949; font-size: 16px; }
+.app-m06b__more { padding: 0 15px 15px; }
+.app-m06b__arrow { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 48px; border: 2px solid #1d70b8; background: #ffffff; color: #1d70b8; font-family: inherit; font-size: 19px; font-weight: bold; cursor: pointer; }
+.app-m06b__end--hide-button .app-m06b__all { visibility: hidden; }
+.app-m06b .app-m06b__use:focus-visible, .app-m06b .app-m06b__arrow:focus-visible { outline: 3px solid transparent; border-color: #0b0c0c; background: #ffdd00; color: #0b0c0c; box-shadow: 0 4px 0 #0b0c0c; }
+
+// ----- Modelling 0.6c: budget gauge -----
+.app-m06c { font-family: "GDS Transport", arial, sans-serif; font-size: 19px; line-height: 1.35; color: #0b0c0c; }
+.app-m06c__layout { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 30px; }
+.app-m06c__scores { flex: 999 1 460px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.app-m06c__list { margin: 0; padding: 0; list-style: none; }
+.app-m06c__option { display: flex; flex-direction: column; gap: 4px; min-height: 44px; padding: 8px 10px; border: 3px solid transparent; color: #0b0c0c; text-decoration: none; }
+.app-m06c__option:link, .app-m06c__option:visited { color: #0b0c0c; }
+.app-m06c__option:hover { background: #f3f2f1; }
+.app-m06c__option:hover .app-m06c__bar { background: #ffffff; }
+.app-m06c__option:focus { outline: 3px solid #ffdd00; outline-offset: 0; box-shadow: inset 0 0 0 3px #0b0c0c; }
+.app-m06c__name { color: #1d70b8; text-decoration: underline; }
+.app-m06c__option--picked { border-color: #0b0c0c; }
+.app-m06c__option--picked .app-m06c__name { color: #0b0c0c; text-decoration: none; }
+.app-m06c__using { margin-left: 8px; }
+.app-m06c__line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 15px; }
+.app-m06c__small { font-size: 16px; }
+.app-m06c__bar { position: relative; display: block; height: 14px; background: #f3f2f1; }
+.app-m06c__within, .app-m06c__beyond, .app-m06c__mark { position: absolute; top: 0; bottom: 0; box-sizing: border-box; }
+.app-m06c__within { left: 0; border: 2px solid #484949; background: #ffffff; }
+.app-m06c__within--funded { border: 0; background: #00703c; }
+.app-m06c__beyond { background: repeating-linear-gradient(45deg, #f47738 0 5px, #0b0c0c 5px 7px); }
+.app-m06c__mark { top: -4px; bottom: -4px; width: 3px; background: #0b0c0c; }
+.app-m06c__edge { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 16px; }
+.app-m06c__edge span { flex: 1 1 20px; border-top: 4px solid #00703c; }
+.app-m06c__panel { position: sticky; top: 15px; box-sizing: border-box; flex: 1 1 280px; padding: 24px; background: #0b0c0c; color: #ffffff; }
+.app-m06c__panel p { margin: 0; color: #ffffff; }
+.app-m06c__panel .app-m06c__kicker { font-size: 16px; }
+.app-m06c__panel .app-m06c__score { font-size: 64px; font-weight: bold; line-height: 1.1; }
+.app-m06c__panel .app-m06c__verdict { margin: 8px 0 16px; padding: 8px 12px; background: #cce2d8; color: #0b0c0c; font-weight: bold; }
+.app-m06c__panel .app-m06c__verdict--over { background: #f47738; }
+.app-m06c__panel .app-m06c__verdict--no { background: #ffffff; }
+.app-m06c__figures { margin: 0; }
+.app-m06c__figures div { display: flex; justify-content: space-between; gap: 15px; padding: 8px 0; border-top: 1px solid #505a5f; }
+.app-m06c__figures dt { font-size: 16px; }
+.app-m06c__figures dd { margin: 0; font-weight: bold; text-align: right; }
+.app-m06c__action { margin-top: 20px; }
+// Narrow screens: the panel sits under the list and scrolls with it.
+@media (max-width: 800px) { .app-m06c__panel { position: static; flex-basis: 100%; } }

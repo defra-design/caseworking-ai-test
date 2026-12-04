@@ -1,0 +1,15 @@
+{# 0.6c: budget gauge. One link per score with a bar to the same scale, and a panel for the score in use.
+   Selecting a score is an ordinary page load (?pass=), so the design does not depend on JavaScript to choose. #}
+<section class="app-m06c govuk-!-margin-top-6 govuk-!-margin-bottom-6" aria-labelledby="score-line-heading">
+  <h2 class="govuk-heading-m govuk-!-margin-bottom-2" id="score-line-heading">Where should the line fall?</h2>
+  <p class="govuk-body" id="gaugeHint"></p>
+  <div class="app-m06c__layout">
+    <div class="app-m06c__scores">
+      <ul class="app-m06c__list" id="linePoints" aria-describedby="gaugeHint"></ul>
+    </div>
+    <div class="app-m06c__panel">
+      <div role="status" id="gaugeStatus"></div>
+      <div class="app-m06c__action" id="gaugeAction"></div>
+    </div>
+  </div>
+</section>

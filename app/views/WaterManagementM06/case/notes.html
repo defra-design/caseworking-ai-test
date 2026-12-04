@@ -1,0 +1,57 @@
+{% extends "WaterManagementM06/includes/_layout.html" %}
+{% block pageTitle %}All notes – Water management – GOV.UK{% endblock %}
+
+{# Water management case — Notes (Notes | Add a note tabs, as the Grasslands case). #}
+
+{% set headerServiceName = "Water management Modelling 0.6" + waterM06Variant %}
+
+{% block header %}
+  {% include "FRPS-D2/includes/_defra-header.html" %}
+  {% include "WaterManagementM06/includes/_case-header.html" %}
+{% endblock %}
+
+{% block content %}
+{% set activeNavItem = "notes" %}
+{% include "WaterManagementM06/includes/_case-nav.html" %}
+
+<div class="govuk-!-margin-top-6">
+  <div id="Notes">
+    <div class="govuk-grid-row">
+      <div class="govuk-grid-column-full">
+        <div class="govuk-form-group govuk-!-padding-left-3 govuk-!-padding-right-2">
+
+          <h1 class="govuk-heading-l govuk-!-margin-top-8">All notes</h1>
+          <a href="/WaterManagementM06/case/add-note?id={{ c.id }}" role="button" draggable="false" class="govuk-button" data-module="govuk-button">Add note</a>
+
+          {% if notes.length == 0 %}
+          <h2 class="govuk-heading-s">There are no notes to display yet</h2>
+          {% else %}
+          <h2 class="govuk-heading-m">Case notes</h2>
+          <table class="govuk-table">
+            <thead class="govuk-table__head">
+              <tr class="govuk-table__row">
+                <th scope="col" class="govuk-table__header custom-width-160">Date</th>
+                <th scope="col" class="govuk-table__header custom-width-160">Reason</th>
+                <th scope="col" class="govuk-table__header notes-width">Note</th>
+                <th scope="col" class="govuk-table__header custom-width-110">Added by</th>
+              </tr>
+            </thead>
+            <tbody class="govuk-table__body">
+              {% for n in notes %}
+              <tr class="govuk-table__row" id="note-{{ n.id }}">
+                <td class="govuk-table__cell">{{ n.display }}</td>
+                <td class="govuk-table__cell">{{ n.reason }}</td>
+                <td class="govuk-table__cell"><div style="white-space:pre-line;">{{ n.note }}</div></td>
+                <td class="govuk-table__cell">{{ n.by }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {% endif %}
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

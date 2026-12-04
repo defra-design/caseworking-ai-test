@@ -1,0 +1,66 @@
+// 0.6a: one accordion section per score, highest first. Cases included and total value are always in the summary
+// line. The sections are built once, so focus stays put; showing one reveals the V1.0 score group figures (without
+// the attrition) and uses the score if it can be used.
+var openAt = null; // index of the open score, or null
+var list = document.getElementById('linePoints');
+var divider = '<span class="govuk-visually-hidden govuk-accordion__section-heading-divider">, </span>';
+list.innerHTML = tiers.map(function (t, i) {
+  return '<div class="govuk-accordion__section">' +
+    '<div class="govuk-accordion__section-header"><h3 class="govuk-accordion__section-heading">' +
+    '<button type="button" class="govuk-accordion__section-button" id="score-' + t.score + '" data-index="' + i + '" aria-expanded="false" aria-controls="reveal-' + t.score + '">' +
+    '<span class="govuk-accordion__section-heading-text"><span class="govuk-accordion__section-heading-text-focus">Score ' + t.score + '%</span></span>' + divider +
+    '<span class="govuk-accordion__section-summary govuk-body"><span class="govuk-accordion__section-summary-focus">' +
+    'Cases included: <strong>' + cc[i] + '</strong><span class="govuk-visually-hidden">, </span> <span class="app-m06-line__total">Total value: <strong>' + gbp(t.cumulative) + '</strong></span>' +
+    '<span class="app-m06-line__using" hidden><span class="govuk-visually-hidden">, </span> <strong class="govuk-tag govuk-tag--green">In use</strong></span>' +
+    '</span></span>' + divider +
+    '<span class="govuk-accordion__section-toggle"><span class="govuk-accordion__section-toggle-focus">' +
+    '<span class="govuk-accordion-nav__chevron govuk-accordion-nav__chevron--down" aria-hidden="true"></span>' +
+    '<span class="govuk-accordion__section-toggle-text">Show</span></span></span>' +
+    '</button></h3></div>' +
+    '<div class="govuk-accordion__section-content" id="reveal-' + t.score + '" role="group" aria-labelledby="score-' + t.score + '" hidden></div></div>';
+}).join('');
+if (!tiers.length) list.innerHTML = '<p class="govuk-body">No scores to show.</p>';
+
+function figure(label, value) { return '<div class="govuk-summary-list__row"><dt class="govuk-summary-list__key">' + label + '</dt><dd class="govuk-summary-list__value">' + value + '</dd></div>'; }
+
+function drawLine(budget, L) {
+  var used = L.k - 1; // -1 when nothing fits the budget
+  var items = list.querySelectorAll('.govuk-accordion__section');
+  tiers.forEach(function (t, i) {
+    var item = items[i], on = i === used, open = i === openAt;
+    var button = item.querySelector('button'), reveal = item.querySelector('.govuk-accordion__section-content');
+    item.classList.toggle('govuk-accordion__section--expanded', open);
+    item.querySelector('.app-m06-line__using').hidden = !on;
+    button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    item.querySelector('.govuk-accordion__section-toggle-text').textContent = open ? 'Hide' : 'Show';
+    item.querySelector('.govuk-accordion-nav__chevron').classList.toggle('govuk-accordion-nav__chevron--down', !open);
+    reveal.hidden = !open;
+    if (!open) { reveal.innerHTML = ''; return; }
+    var html = '<dl class="govuk-summary-list">' +
+      figure('Pass score', t.score + '%') +
+      figure('Cases in the group', t.count) +
+      figure('Cases funded', cc[i]) +
+      figure('Value funded', gbp(t.cumulative)) +
+      figure('Against the budget', overUnder(t.cumulative)) +
+      '</dl>';
+    if (!on) {
+      html += '<div class="govuk-inset-text govuk-!-margin-top-0 govuk-!-margin-bottom-0">You cannot use this score because ' + whyNot(i, L) + '.' + (used < 0 ? '' : ' The budget figures still use ' + tiers[used].score + '%.') + '</div>';
+    } else if (windowClosed) {
+      html += progressForm(i, L);
+    } else {
+      html += '<p class="govuk-body">You can progress the list once the application window closes.</p>';
+    }
+    reveal.innerHTML = html;
+  });
+}
+// An open score follows the score now in use.
+function budgetChanged() { if (openAt !== null) openAt = line(applied, appliedA, appliedP).k - 1; }
+
+list.addEventListener('click', function (ev) {
+  var button = ev.target.closest && ev.target.closest('.govuk-accordion__section-button');
+  if (!button) return;
+  var i = Number(button.getAttribute('data-index'));
+  if (openAt === i) openAt = null;
+  else { openAt = i; useScore(i); }
+  redraw();
+});

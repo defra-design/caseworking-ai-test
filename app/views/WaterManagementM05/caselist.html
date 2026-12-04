@@ -116,22 +116,22 @@
          Filled in by the modelling script below. Arrows and "Use" reload the page at this anchor. #}
       <section id="score-line" class="app-score-line govuk-!-margin-top-6" tabindex="-1" aria-labelledby="score-line-heading">
         <h2 class="govuk-heading-m govuk-!-margin-bottom-1" id="score-line-heading">Score line</h2>
-        <p class="govuk-hint" id="score-line-hint">Scores run from 0% on the left to 100% on the right. Five are shown at a time. A score with no applications is not shown.</p>
+        <p class="govuk-hint" id="score-line-hint">Scores run from 100% on the left to 0% on the right, so cases and total value increase to the right. Five are shown at a time. A score with no applications is not shown.</p>
         <p class="govuk-visually-hidden" id="lineSummary"></p>
         <nav class="app-score-line__grid" aria-label="Move along the score line">
           <div class="app-score-line__end">
-            <div class="app-score-line__end-axis" aria-hidden="true"><span class="app-score-line__end-label">0%</span></div>
-            <a class="app-score-line__arrow" id="lineLower" data-focus="lower" href="#score-line">
+            <div class="app-score-line__end-axis" aria-hidden="true"><span class="app-score-line__end-label">100%</span></div>
+            <a class="app-score-line__arrow" id="lineHigher" data-focus="higher" href="#score-line">
               <svg aria-hidden="true" focusable="false" width="24" height="20" viewBox="0 0 24 20"><path d="M11 2 3 10l8 8M3 10h19" fill="none" stroke="currentColor" stroke-width="3"/></svg>
-              <span>Lower<span class="govuk-visually-hidden"> scores: move one along</span></span>
+              <span>Higher<span class="govuk-visually-hidden"> scores: move one along</span></span>
             </a>
           </div>
           <ol class="app-score-line__points" id="linePoints" aria-describedby="score-line-hint"></ol>
           <div class="app-score-line__end">
-            <div class="app-score-line__end-axis" aria-hidden="true"><span class="app-score-line__end-label">100%</span></div>
-            <a class="app-score-line__arrow" id="lineHigher" data-focus="higher" href="#score-line">
+            <div class="app-score-line__end-axis" aria-hidden="true"><span class="app-score-line__end-label">0%</span></div>
+            <a class="app-score-line__arrow" id="lineLower" data-focus="lower" href="#score-line">
               <svg aria-hidden="true" focusable="false" width="24" height="20" viewBox="0 0 24 20"><path d="m13 2 8 8-8 8M21 10H2" fill="none" stroke="currentColor" stroke-width="3"/></svg>
-              <span>Higher<span class="govuk-visually-hidden"> scores: move one along</span></span>
+              <span>Lower<span class="govuk-visually-hidden"> scores: move one along</span></span>
             </a>
           </div>
         </nav>
@@ -477,7 +477,7 @@
     if (jump) jump.hidden = !$('budgetLineRow');
   }
 
-  // The score line. tiers run highest score first, so left to right on the line is a falling index.
+  // The score line. tiers run highest score first, and so does the line: left to right is a rising index.
   var viewAt = new URLSearchParams(location.search).get('at'); // score in the middle, or null: the score in use
   var FOCUS = 'waterM05LineFocus';
   function lineHref(score) {
@@ -495,7 +495,7 @@
       if (!tiers.some(function (t) { return t.score === Number(viewAt); })) viewAt = null;
     }
     var html = '', shown = [];
-    [2, 1, 0, -1, -2].forEach(function (d) {
+    [-2, -1, 0, 1, 2].forEach(function (d) {
       var i = centre + d;
       if (i < 0 || i >= tiers.length) {
         var none = d > 0 ? 'No lower score' : 'No higher score';

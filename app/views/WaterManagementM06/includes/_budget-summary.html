@@ -1,0 +1,54 @@
+{# Stat cards and the budget allocation bar. Filled in by script (the caselist modelling script, or _budget-summary-script.html). #}
+    <div id="budgetReport" class="app-m06-summary" aria-live="polite">
+      <div class="app-budget-cards">
+        <div class="app-budget-cards__item">
+          <div class="app-stat-card app-stat-card--green">
+            <p class="app-stat-card__label">Applications funded</p>
+            <p class="app-stat-card__value" id="statFunded" style="font-size:30px;"></p>
+            <p class="govuk-body-s govuk-!-margin-bottom-0" id="statFundedNote"></p>
+          </div>
+        </div>
+        <div class="app-budget-cards__item">
+          <div class="app-stat-card app-stat-card--blue">
+            <p class="app-stat-card__label">Minimum score</p>
+            <p class="app-stat-card__value" id="statMinScore" style="font-size:30px; color:#0b0c0c;"></p>
+            <p class="govuk-body-s govuk-!-margin-bottom-0" id="statMinScoreNote"></p>
+          </div>
+        </div>
+        <div class="app-budget-cards__item">
+          <div class="app-stat-card app-stat-card--yellow">
+            <p class="app-stat-card__label" id="statUnspentLabel">Budget unspent</p>
+            <p class="app-stat-card__value" id="statUnspent" style="font-size:30px;"></p>
+            <p class="govuk-body-s govuk-!-margin-bottom-0" id="statUnspentNote"></p>
+          </div>
+        </div>
+        <div class="app-budget-cards__item">
+          <div class="app-stat-card">
+            <p class="app-stat-card__label" id="statNextLabel">Budget for next score</p>
+            <p class="app-stat-card__value" id="statNext" style="font-size:30px;"></p>
+            <p class="govuk-body-s govuk-!-margin-bottom-0" id="statNextNote"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <div class="govuk-body govuk-!-margin-top-6 govuk-!-margin-bottom-2">
+      <div>
+        <h2 class="govuk-heading-s govuk-!-margin-bottom-2">Budget allocation</h2>
+        <div class="app-budget-bar app-budget-bar--outlined">
+          <span class="app-budget-bar__approved" id="barAllocated" style="width:0%;"></span>
+          <span class="app-budget-bar__free" id="barUnspent"></span>
+        </div>
+        {# The key, with the CSV download (Model the list only) at the right-hand end of the same line. #}
+        <div class="app-m06-keyrow govuk-!-margin-top-2">
+          <div class="app-budget-key">
+            <span class="app-budget-key__item"><span class="app-budget-key__swatch app-budget-key__swatch--approved"></span><span class="app-budget-key__label">Allocated&nbsp;</span><strong class="app-budget-key__figure" id="keyAllocated"></strong></span>
+            <span class="app-budget-key__item"><span class="app-budget-key__swatch app-budget-key__swatch--free" id="keyUnspentSwatch"></span><span class="app-budget-key__label" id="keyUnspentLabel">Unspent&nbsp;</span><strong class="app-budget-key__figure" id="keyUnspent"></strong></span>
+          </div>
+          {% if view.tab == 'ranking' %}
+          <p class="govuk-body-s app-m06-keyrow__download govuk-!-margin-bottom-0"><a class="govuk-link" id="csvLink" href="/WaterManagementM06/ranking.csv" download><svg xmlns="http://www.w3.org/2000/svg" width="16" height="20" viewBox="0 0 16 20" aria-hidden="true" focusable="false" style="vertical-align:-4px; margin-right:4px;"><path d="M1 1h9l5 5v13H1z" fill="#fff" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 1v5h5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><text x="8" y="16" text-anchor="middle" font-family="Arial, sans-serif" font-size="5.5" font-weight="700" fill="currentColor">CSV</text></svg>Download as CSV</a></p>
+          {% endif %}
+        </div>
+      </div>
+    </div>

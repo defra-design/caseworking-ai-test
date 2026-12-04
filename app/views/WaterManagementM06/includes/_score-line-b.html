@@ -1,0 +1,15 @@
+{# 0.6b: 0.5's score line stood on end. Highest score at the top, the five around the score in use, or all at once. #}
+<section class="app-m06b govuk-!-margin-top-6 govuk-!-margin-bottom-6" aria-labelledby="score-line-heading">
+  <h2 class="govuk-heading-m govuk-!-margin-bottom-2" id="score-line-heading">Score line</h2>
+  <p class="govuk-body">Scores run from 100% at the top to 0% at the bottom, so cases and total value increase as you go down. The five around the score in use are shown, or you can show them all.</p>
+  <div class="app-m06b__end app-m06b__end--all">
+    <div class="app-m06b__axis app-m06b__axis--end"><span>100%</span></div>
+    <div class="app-m06b__cell"><button type="button" class="app-m06b__arrow app-m06b__all"><svg class="app-m06b__icon--out" aria-hidden="true" focusable="false" width="20" height="24" viewBox="0 0 20 24"><path d="M2 11l8-8 8 8M10 3v19" fill="none" stroke="currentColor" stroke-width="3"/></svg><svg class="app-m06b__icon--back" hidden aria-hidden="true" focusable="false" width="20" height="24" viewBox="0 0 20 24"><path d="M2 13l8 8 8-8M10 21V2" fill="none" stroke="currentColor" stroke-width="3"/></svg><span class="app-m06b__all-text">Show all scores</span></button></div>
+  </div>
+  <ol class="app-m06b__list" id="linePoints"></ol>
+  <div class="app-m06b__end app-m06b__end--all">
+    <div class="app-m06b__axis app-m06b__axis--end"><span>0%</span></div>
+    <div class="app-m06b__cell"><button type="button" class="app-m06b__arrow app-m06b__all"><svg class="app-m06b__icon--out" aria-hidden="true" focusable="false" width="20" height="24" viewBox="0 0 20 24"><path d="M2 13l8 8 8-8M10 21V2" fill="none" stroke="currentColor" stroke-width="3"/></svg><svg class="app-m06b__icon--back" hidden aria-hidden="true" focusable="false" width="20" height="24" viewBox="0 0 20 24"><path d="M2 11l8-8 8 8M10 3v19" fill="none" stroke="currentColor" stroke-width="3"/></svg><span class="app-m06b__all-text">Show all scores</span></button></div>
+  </div>
+  <p class="govuk-body-s govuk-!-margin-top-2" role="status" id="lineStatus"></p>
+</section>

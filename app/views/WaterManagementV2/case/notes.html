@@ -13,21 +13,14 @@
 {% set activeNavItem = "notes" %}
 {% include "WaterManagementV2/includes/_case-nav.html" %}
 
-<div class="govuk-tabs govuk-!-margin-top-6" data-module="govuk-tabs">
-  <ul class="govuk-tabs__list">
-    <li class="govuk-tabs__list-item govuk-tabs__list-item--selected">
-      Notes
-    </li>
-    <li class="govuk-tabs__list-item">
-      <a href="/WaterManagementV2/case/add-note?id={{ c.id }}">Add a note</a>
-    </li>
-  </ul>
-  <div class="govuk-tabs__panel" id="Notes">
+<div class="govuk-!-margin-top-6">
+  <div id="Notes">
     <div class="govuk-grid-row">
       <div class="govuk-grid-column-full">
         <div class="govuk-form-group govuk-!-padding-left-3 govuk-!-padding-right-2">
 
           <h1 class="govuk-heading-l govuk-!-margin-top-8">All notes</h1>
+          <a href="/WaterManagementV2/case/add-note?id={{ c.id }}" role="button" draggable="false" class="govuk-button" data-module="govuk-button">Add note</a>
 
           {% if notes.length == 0 %}
           <h3 class="govuk-heading-s">There are no notes to display yet</h3>

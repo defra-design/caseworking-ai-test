@@ -6,7 +6,7 @@
   <header class="defra-internal-header" role="banner">
     <div class="govuk-width-container">
       <div class="defra-logo">
-          <a href="https://www.gov.uk/government/organisations/department-for-environment-food-rural-affairs" title="Go to the Defra Design Library homepage" class="defra-logo__link">
+          <a href="/" title="Go to the Defra Design Library homepage" class="defra-logo__link">
             <span class="c-defra-logo__title govuk-visually-hidden">Department for Environment Food &amp; Rural Affairs</span>
           </a>
       </div>
@@ -66,10 +66,10 @@
 
     <hr class="govuk-section-break govuk-section-break--xl">
 
+    <h2 class="govuk-heading-l">Water Ranking and Scoring</h2>
+
     <table class="govuk-table">
-      <caption class="govuk-table__caption govuk-table__caption--l">
-        Water Ranking and Scoring
-      </caption>
+      <caption class="govuk-table__caption govuk-table__caption--m">Cleaning the list</caption>
 
       <thead class="govuk-table__head">
         <tr class="govuk-table__row">
@@ -83,6 +83,19 @@
       <tbody class="govuk-table__body">
         <tr class="govuk-table__row">
           <th scope="row" class="govuk-table__header">
+            <a href="/WaterManagementC11/start">V1.1 Cleaning the list</a><br>
+            <p class="govuk-body-s">Copy of the V1.0 reference, with changes to issues</p>
+          </th>
+          <td class="govuk-table__cell">
+            <strong class="govuk-tag govuk-tag--blue">New</strong>
+          </td>
+          <td class="govuk-table__cell">04/12/26</td>
+          <td class="govuk-table__cell">
+            V1.0 where the customer can be contacted more than once, each contact listed under Group notes on the issue and the latest contact date and time shown on the issues list. A Resolved issue that gets a new application changes to Recheck required. Contacted customer is no longer a status: the statuses are Not started, In progress, Resolved and Recheck required.
+          </td>
+        </tr>
+        <tr class="govuk-table__row">
+          <th scope="row" class="govuk-table__header">
             <a href="/WaterManagementV12/start">V1.0 Cleaning the list (reference)</a><br>
             <p class="govuk-body-s">The agreed reference version: not to be changed</p>
           </th>
@@ -92,32 +105,6 @@
           <td class="govuk-table__cell">02/12/26</td>
           <td class="govuk-table__cell">
             V0.9 with the new budget cards, modelling controls always shown, no minimum score setting, capping issues as inset text, contacting the customer, an All cases tab and window open or closed from the footer.
-          </td>
-        </tr>
-        <tr class="govuk-table__row">
-          <th scope="row" class="govuk-table__header">
-            <a href="/WaterManagementM05/start?window=open">Modelling 0.5: window open</a><br>
-            <p class="govuk-body-s">Before the application window closes</p>
-          </th>
-          <td class="govuk-table__cell">
-            <strong class="govuk-tag govuk-tag--green">Latest</strong>
-          </td>
-          <td class="govuk-table__cell">02/12/26</td>
-          <td class="govuk-table__cell">
-            V1.0 with a score line in place of the score groups table under Model the list: five scores at a time with the cases and value for each, arrows to move along and links to use a score.
-          </td>
-        </tr>
-        <tr class="govuk-table__row">
-          <th scope="row" class="govuk-table__header">
-            <a href="/WaterManagementM05/start?window=closed">Modelling 0.5: window closed</a><br>
-            <p class="govuk-body-s">After the application window closes</p>
-          </th>
-          <td class="govuk-table__cell">
-            <strong class="govuk-tag govuk-tag--green">Latest</strong>
-          </td>
-          <td class="govuk-table__cell">02/12/26</td>
-          <td class="govuk-table__cell">
-            As above, after the application window closes.
           </td>
         </tr>
         <tr class="govuk-table__row">
@@ -145,32 +132,6 @@
           <td class="govuk-table__cell">
             Includes amendments from review with RPA. Tests how a caseworker cleans duplicate applications before ranking.
             <ul class="govuk-list govuk-list--bullet govuk-!-margin-bottom-0"><li>One issue per SBI that has more than one application</li><li>Label each application: not duplicate, or duplicate of another case</li><li>The system marks an issue Completed once every application is labelled and duplicates are closed</li><li>No overall "Cleaning finished" button</li><li>Test set: a mixed group of five, a business with a pair and a reservoir with and without pipes, and one false positive</li></ul>
-          </td>
-        </tr>
-        <tr class="govuk-table__row">
-          <th scope="row" class="govuk-table__header">
-            <a href="/WaterManagementV3/caselist?tab=ranking&amp;window=open">Model the list: window open</a><br>
-            <p class="govuk-body-s">Based on Water V3, before the application window closes</p>
-          </th>
-          <td class="govuk-table__cell">
-            <strong class="govuk-tag govuk-tag--purple">Testing</strong>
-          </td>
-          <td class="govuk-table__cell">13/11/26</td>
-          <td class="govuk-table__cell">
-            The list can be modelled (budget, attrition, pass score) but applications cannot be progressed in bulk. Capping is applied per SBI at £300K.
-          </td>
-        </tr>
-        <tr class="govuk-table__row">
-          <th scope="row" class="govuk-table__header">
-            <a href="/WaterManagementV3/caselist?tab=ranking&amp;window=closed">Model the list: window closed</a><br>
-            <p class="govuk-body-s">Based on Water V3, after the application window closes</p>
-          </th>
-          <td class="govuk-table__cell">
-            <strong class="govuk-tag govuk-tag--purple">Testing</strong>
-          </td>
-          <td class="govuk-table__cell">13/11/26</td>
-          <td class="govuk-table__cell">
-            As above, with the Progress to invite stage box. Progress list opens a confirmation page that checks whether the list cleaning is completed.
           </td>
         </tr>
         <tr class="govuk-table__row">
@@ -213,6 +174,87 @@
           <td class="govuk-table__cell">
             Same issues and labels as the cleaning prototype, but the caseworker decides when each issue is done.
             <ul class="govuk-list govuk-list--bullet govuk-!-margin-bottom-0"><li>Each issue has Save progress and Check complete</li><li>Can be completed with gaps, after a confirmation page listing what is missing</li><li>Completed issues are read only until re-opened</li><li>No overall Cleaning finished; progressing the list warns if any issue is open</li></ul>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <table class="govuk-table">
+      <caption class="govuk-table__caption govuk-table__caption--m">Modelling the list</caption>
+
+      <thead class="govuk-table__head">
+        <tr class="govuk-table__row">
+          <th scope="col" class="govuk-table__header" style="width:250px">Version</th>
+          <th scope="col" class="govuk-table__header" style="width:140px">Status</th>
+          <th scope="col" class="govuk-table__header" style="width:120px">Date</th>
+          <th scope="col" class="govuk-table__header">Description</th>
+        </tr>
+      </thead>
+
+      <tbody class="govuk-table__body">
+        <tr class="govuk-table__row">
+          <th scope="row" class="govuk-table__header">
+            <a href="/WaterManagementM06/start?window=open&amp;variant=a">Modelling 0.6a</a><br>
+            <p class="govuk-body-s">Vertical score line, no case list</p>
+          </th>
+          <td class="govuk-table__cell">
+            <strong class="govuk-tag govuk-tag--green">Latest</strong>
+          </td>
+          <td class="govuk-table__cell">03/12/26</td>
+          <td class="govuk-table__cell">
+            Model the list without the case table. The score line is a vertical stack: show a score to see its pass score, cases in the group, cases funded, value funded and position against the budget, with Progress list inside once the window is closed. Switch to window closed in the footer.
+          </td>
+        </tr>
+        <tr class="govuk-table__row">
+          <th scope="row" class="govuk-table__header">
+            <a href="/WaterManagementM06/start?window=open&amp;variant=b">Modelling 0.6b</a><br>
+            <p class="govuk-body-s">Vertical number line</p>
+          </th>
+          <td class="govuk-table__cell">
+            <strong class="govuk-tag govuk-tag--green">Latest</strong>
+          </td>
+          <td class="govuk-table__cell">03/12/26</td>
+          <td class="govuk-table__cell">
+            The 0.5 score line stood on end: highest score at the top, five at a time with arrows to move along, and a Use button on each score. The score in use opens up with its figures and Progress list. Switch to window closed in the footer.
+          </td>
+        </tr>
+        <tr class="govuk-table__row">
+          <th scope="row" class="govuk-table__header">
+            <a href="/WaterManagementM06/start?window=open&amp;variant=c">Modelling 0.6c</a><br>
+            <p class="govuk-body-s">Budget gauge</p>
+          </th>
+          <td class="govuk-table__cell">
+            <strong class="govuk-tag govuk-tag--green">Latest</strong>
+          </td>
+          <td class="govuk-table__cell">03/12/26</td>
+          <td class="govuk-table__cell">
+            Every score at once, each with a bar showing its total value against the budget. A panel beside the list gives the verdict, the figures and Progress list. Switch to window closed in the footer.
+          </td>
+        </tr>
+        <tr class="govuk-table__row">
+          <th scope="row" class="govuk-table__header">
+            <a href="/WaterManagementM05/start?window=open">Modelling 0.5</a><br>
+            <p class="govuk-body-s">Score line across the page</p>
+          </th>
+          <td class="govuk-table__cell">
+            <strong class="govuk-tag govuk-tag--grey">Previous</strong>
+          </td>
+          <td class="govuk-table__cell">02/12/26</td>
+          <td class="govuk-table__cell">
+            V1.0 with a score line in place of the score groups table under Model the list: five scores at a time with the cases and value for each, arrows to move along and links to use a score. Switch to window closed in the footer.
+          </td>
+        </tr>
+        <tr class="govuk-table__row">
+          <th scope="row" class="govuk-table__header">
+            <a href="/WaterManagementV3/caselist?tab=ranking&amp;window=closed">V0.8 Model the list</a><br>
+            <p class="govuk-body-s">Based on Water V3</p>
+          </th>
+          <td class="govuk-table__cell">
+            <strong class="govuk-tag govuk-tag--purple">Testing</strong>
+          </td>
+          <td class="govuk-table__cell">13/11/26</td>
+          <td class="govuk-table__cell">
+            The list can be modelled (budget, attrition, pass score) with capping per SBI at £300K. Opens with the window closed, showing the Progress to invite stage box and the confirmation page that checks whether cleaning is completed.
           </td>
         </tr>
       </tbody>
