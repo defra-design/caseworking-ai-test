@@ -30,6 +30,18 @@
   <div class="govuk-main-wrapper" style="padding-top:0;">
     <h1 class="govuk-heading-l">SBI {{ sbi }}: {% if complete %}<strong class="govuk-tag govuk-tag--green" style="max-width:none; vertical-align:top; position:relative; top:7px;">Resolved</strong>{% elif recheck %}<strong class="govuk-tag govuk-tag--orange" style="max-width:none; vertical-align:top; position:relative; top:7px;">Recheck required</strong>{% elif started %}<strong class="govuk-tag govuk-tag--turquoise" style="max-width:none; vertical-align:top; position:relative; top:7px;">In progress</strong>{% else %}<strong class="govuk-tag govuk-tag--blue" style="max-width:none; vertical-align:top; position:relative; top:7px;">Not started</strong>{% endif %}</h1>
     <p class="govuk-body"><strong>Assigned to:</strong> {{ who or "Not assigned" }}</p>
+    {% if capping %}
+    {# MOJ alert, warning variant. Static: no dismiss button and no JavaScript. #}
+    <div role="region" class="moj-alert moj-alert--warning moj-alert--with-heading" aria-label="Warning: There is a capping issue for this SBI" style="margin-bottom:40px;">
+      <div>
+        <svg class="moj-alert__icon" role="presentation" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30" height="30" width="30"><path fill-rule="evenodd" clip-rule="evenodd" d="M15 2.5 28.75 26.2H1.25L15 2.5ZM13.5 9.5h3l-.25 8.3h-2.5L13.5 9.5ZM15 20a1.9 1.9 0 1 1 0 3.8 1.9 1.9 0 0 1 0-3.8Z" fill="currentColor"/></svg>
+      </div>
+      <div class="moj-alert__content">
+        <h2 class="moj-alert__heading">There is a capping issue for this SBI</h2>
+        <p class="govuk-body govuk-!-margin-bottom-0">The total value of projects is {{ openTotalDisplay }}. Maximum per SBI is {{ capDisplay }}.</p>
+      </div>
+    </div>
+    {% endif %}
     <p class="govuk-body" style="display:flex; justify-content:space-between; align-items:center;">
       <a class="govuk-link" href="/WaterManagementC11/compare?sbi={{ sbi }}" target="_blank" rel="noopener noreferrer">Compare all applications (opens in new tab)</a>
       <a class="govuk-link" href="/WaterManagementC11/compare.csv?sbi={{ sbi }}" download><svg xmlns="http://www.w3.org/2000/svg" width="16" height="20" viewBox="0 0 16 20" aria-hidden="true" focusable="false" style="vertical-align:-4px; margin-right:4px; color:#0b0c0c;"><path d="M1 1h9l5 5v13H1z" fill="#fff" stroke="currentColor" stroke-width="1.95" stroke-linejoin="round"/><path d="M10 1v5h5" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linejoin="round"/><text x="8" y="16" text-anchor="middle" font-family="Arial, sans-serif" font-size="5.5" font-weight="700" fill="currentColor" stroke="currentColor" stroke-width="0.4">CSV</text></svg>Download as CSV</a>
@@ -67,17 +79,6 @@
           {% endfor %}
         </tbody>
       </table>
-
-    {% if capping %}
-    <div class="govuk-warning-text govuk-!-margin-bottom-2">
-      <span class="govuk-warning-text__icon" aria-hidden="true">!</span>
-      <strong class="govuk-warning-text__text">
-        <span class="govuk-visually-hidden">Warning</span>
-        There is a capping issue for this SBI
-      </strong>
-    </div>
-    <p class="govuk-body">The total value of projects is {{ openTotalDisplay }}. Maximum per SBI is {{ capDisplay }}.</p>
-    {% endif %}
 
     {# A resolved issue has no actions. #}
     {% if complete %}
