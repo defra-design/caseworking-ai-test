@@ -180,6 +180,7 @@
                 <th class="govuk-table__header" scope="col">Reassign</th>
                 <th class="govuk-table__header" scope="col">Checks</th>
                 <th class="govuk-table__header" scope="col">Who</th>
+                <th class="govuk-table__header" scope="col">Last contacted</th>
                 <th class="govuk-table__header" scope="col">Status</th>
               </tr>
             </thead>
@@ -194,9 +195,10 @@
                 </td>
                 <td class="govuk-table__cell">
                   <a class="govuk-link" href="/WaterManagementC11/issue?sbi={{ j.sbi }}">SBI {{ j.sbi }}</a><br>
-                  <span class="govuk-hint govuk-!-margin-bottom-0">{{ j.count }} applications{% if j.outNote %} ({{ j.outNote }}){% endif %}, {{ j.valueDisplay }}</span>{% if j.lastContact %}<span class="govuk-hint govuk-!-margin-bottom-0" style="display:block;"><strong>Latest contact:</strong> {{ j.lastContact }}</span>{% endif %}
+                  <span class="govuk-hint govuk-!-margin-bottom-0">{{ j.count }} applications{% if j.outNote %} ({{ j.outNote }}){% endif %}, {{ j.valueDisplay }}</span>
                 </td>
                 <td class="govuk-table__cell">{{ j.who or "Not assigned" }}</td>
+                <td class="govuk-table__cell" style="white-space:nowrap;">{{ j.lastContact or "-" }}</td>
                 <td class="govuk-table__cell" style="white-space:nowrap; padding-right:20px;">
                   {% if j.state == 'done' %}<strong class="govuk-tag govuk-tag--green" style="max-width:none;">Completed</strong>{% elif j.state == 'recheck' %}<strong class="govuk-tag govuk-tag--orange" style="max-width:none;">Check again</strong>{% elif j.state == 'started' %}<strong class="govuk-tag govuk-tag--turquoise" style="max-width:none;">In progress</strong>{% else %}<strong class="govuk-tag govuk-tag--blue" style="max-width:none;">Not started</strong>{% endif %}
                 </td>
