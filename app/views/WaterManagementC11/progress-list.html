@@ -38,13 +38,13 @@
           <span class="govuk-warning-text__icon" aria-hidden="true">!</span>
           <strong class="govuk-warning-text__text">
             <span class="govuk-visually-hidden">Warning</span>
-            The list cleaning is not resolved. {{ openIssues }} of {{ totalIssues }} issue{% if totalIssues != 1 %}s{% endif %} {% if openIssues != 1 %}are{% else %}is{% endif %} still open.
+            The list cleaning is not completed. {{ openIssues }} of {{ totalIssues }} issue{% if totalIssues != 1 %}s{% endif %} {% if openIssues != 1 %}are{% else %}is{% endif %} still open.
           </strong>
         </div>
         <p class="govuk-body">Progressing the list with open issues may include duplicate applications. Are you sure you want to proceed, or would you prefer to finish cleaning the list first?</p>
         <p class="govuk-body"><a class="govuk-link" href="/WaterManagementC11/caselist?tab=dedupe">Finish cleaning the list</a></p>
         {% else %}
-        <p class="govuk-body"><strong>The list cleaning is resolved and it is safe to progress.</strong></p>
+        <p class="govuk-body"><strong>The list cleaning is completed and it is safe to progress.</strong></p>
         {% endif %}
 
         <p class="govuk-body">This will move <strong>{{ plan.toProgress.length }} application{% if plan.toProgress.length != 1 %}s{% endif %}</strong> that are currently within the budget to <strong>Progressed</strong>.</p>

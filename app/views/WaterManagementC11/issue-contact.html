@@ -35,10 +35,16 @@
         {% endif %}
 
         <span class="govuk-caption-l">SBI {{ sbi }}: {{ business }}</span>
-        <h1 class="govuk-heading-l">Contact customer</h1>
+        <h1 class="govuk-heading-l">Contact applicant</h1>
         <ol class="govuk-list govuk-list--number">
-          <li>Write to the customer using the CRM and ask them which applications they would like to take forward.</li>
-          <li>When you have done this, enter the CRM ID here and add any comments needed.</li>
+          <li>Use the CRM to contact this applicant. Include the following in the body of the email:
+            <ul class="govuk-list govuk-list--bullet govuk-!-margin-top-2">
+              <li>SBI</li>
+              <li>case ID for each application</li>
+              <li>reason for contact - duplication or applications exceeding {{ capDisplay }}</li>
+            </ul>
+          </li>
+          <li>Enter the CRM ID below for reference.</li>
         </ol>
 
         <form method="post" action="/WaterManagementC11/issue-contact" novalidate>
@@ -50,7 +56,7 @@
           </div>
           <div class="govuk-form-group">
             <label class="govuk-label govuk-label--s" for="contactNote">Note (optional)</label>
-            <div id="contactNote-hint" class="govuk-hint">This is saved as a case note on each of the {{ count }} applications.</div>
+            <div id="contactNote-hint" class="govuk-hint">This note will be applied to all applications for this SBI.</div>
             <textarea class="govuk-textarea" id="contactNote" name="contactNote" rows="5" aria-describedby="contactNote-hint">{{ contactNote }}</textarea>
           </div>
           <div class="govuk-button-group">

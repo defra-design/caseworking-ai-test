@@ -11920,7 +11920,7 @@ require('./routes/pa3/v8/casework.js')(router)
 // ----- Applicant portal prototype (landing page by phase + mini journeys) -----
 require('./routes/applicant-portal/index.js')(router)
 
-// ===== Water management Cleaning 1.1 (copy of the 1.0 reference with a repeatable customer contact and Recheck required on issues; own routes, views, data and session keys) =====
+// ===== Water management Cleaning 1.1 (copy of the 1.0 reference with a repeatable customer contact and Check again on issues; own routes, views, data and session keys) =====
 // ============================================================
 // Water management — caselist (200 cases, no paging, no assignment, three tabs).
 // Search on Case ID or SBI. Cases are ranked by score (highest first, earliest
@@ -11965,7 +11965,7 @@ function waterC11ScenarioCases (req) {
   const cases = require(waterC11CasesPath).cases
   return waterC11WindowClosed(req) ? cases : cases.filter(function (c) { return c.early })
 }
-// Closing the window brings in new applications. A Resolved issue that gets a new one changes to Recheck required,
+// Closing the window brings in new applications. A Completed issue that gets a new one changes to Check again,
 // with the same assignee. Everything else (including the notes on the earlier cases) stays as it was.
 function waterC11CloseWindow (req) {
   if (waterC11WindowClosed(req)) return
@@ -12113,7 +12113,7 @@ function waterC11BudgetParam (v) {
   return isNaN(n) ? WATERC11_DEFAULT_BUDGET : n
 }
 // Issues for Clean the list: one per SBI with more than one application. Four states: Not started; In progress (the Set to
-// In progress button); Resolved (Mark as resolved); Recheck required (a new application arrived on a Resolved issue).
+// In progress button); Completed (Mark as completed); Check again (a new application arrived on a Completed issue).
 // Contacting the customer does not change the state.
 function waterC11Issues (req, base) {
   const d = (req.session && req.session.data) || {}
@@ -12181,7 +12181,7 @@ function waterC11View (req) {
   const d = req.session && req.session.data
   if (d) delete d.waterC11Flash // opening the list means a removal banner has gone
   if (d && (req.query.window === 'open' || req.query.window === 'closed')) {
-    // Closing goes through waterC11CloseWindow, so a Resolved issue with a new application becomes Recheck required.
+    // Closing goes through waterC11CloseWindow, so a Completed issue with a new application becomes Check again.
     if (req.query.window === 'closed') waterC11CloseWindow(req)
     d.waterC11Window = req.query.window
     req.res.locals.waterC11Scenario = req.query.window === 'closed' ? 'current' : 'early'
@@ -12354,7 +12354,7 @@ router.get('/WaterManagementC11/issue', function (req, res) {
   const openTotal = rows.filter(function (r) { return !/^(Withdrawn|Rejected)/.test(r.status) }).reduce(function (n, r) { return n + r.originalValue }, 0)
   res.render('WaterManagementC11/issue', { view: { tiers: base.tiers, defaultBudget: WATERC11_DEFAULT_BUDGET }, openIssues: waterC11Issues(req, base).filter(function (j) { return j.state !== 'done' }).length, capping: openTotal > WATERC11_SBI_CAP, openTotalDisplay: wdGbp(openTotal), capDisplay: wdGbp(WATERC11_SBI_CAP), sbi: sbi, business: base.answers.waterBusinessName(rows[0]), started: d.waterC11IssueState[sbi] === 'open', rows: rows, complete: d.waterC11IssueState[sbi] === 'complete', recheck: d.waterC11IssueState[sbi] === 'recheck', groupNotes: (d.waterC11GroupNotes || {})[sbi] || [], who: (d.waterC11Who || {})[sbi] || '' })
 })
-// Set to In progress: Not started -> In progress. Only then are Contact customer and Mark as resolved offered.
+// Set to In progress: Not started -> In progress. Only then are Contact customer and Mark as completed offered.
 router.post('/WaterManagementC11/issue-start', function (req, res) {
   const sbi = String(req.body.sbi || '')
   const d = waterC11Session(req)
@@ -12362,7 +12362,7 @@ router.post('/WaterManagementC11/issue-start', function (req, res) {
   if (waterC11IssueRows(waterC11Ranked(req), sbi).length && state !== 'complete' && state !== 'recheck') d.waterC11IssueState[sbi] = 'open'
   req.session.save(function () { res.redirect('/WaterManagementC11/issue?sbi=' + encodeURIComponent(sbi)) })
 })
-// An issue the customer can be contacted about: In progress or Recheck required.
+// An issue the customer can be contacted about: In progress or Check again.
 function waterC11CanContact (d, sbi) { return /^(open|recheck)$/.test(d.waterC11IssueState[sbi] || '') }
 // Contact customer: the caseworker has already written to the customer in the CRM. A page asks for the CRM ID
 // (mandatory) and a note (optional). Confirm adds them to the issue's Group notes (the status does not change) and adds them as a case note to
@@ -12370,7 +12370,7 @@ function waterC11CanContact (d, sbi) { return /^(open|recheck)$/.test(d.waterC11
 function waterC11RenderContact (req, res, sbi, extra) {
   const base = waterC11Ranked(req)
   const rows = waterC11IssueRows(base, sbi)
-  res.render('WaterManagementC11/issue-contact', Object.assign({ openIssues: waterC11Issues(req, base).filter(function (j) { return j.state !== 'done' }).length, sbi: sbi, business: base.answers.waterBusinessName(rows[0]), count: rows.length, crmId: '', contactNote: '', error: '' }, extra || {}))
+  res.render('WaterManagementC11/issue-contact', Object.assign({ openIssues: waterC11Issues(req, base).filter(function (j) { return j.state !== 'done' }).length, sbi: sbi, business: base.answers.waterBusinessName(rows[0]), count: rows.length, capDisplay: wdGbp(WATERC11_SBI_CAP), crmId: '', contactNote: '', error: '' }, extra || {}))
 }
 router.get('/WaterManagementC11/issue-contact', function (req, res) {
   res.set('Cache-Control', 'no-store')
@@ -12395,7 +12395,7 @@ router.post('/WaterManagementC11/issue-contact', function (req, res) {
   d.waterC11GroupNotes[sbi] = [Object.assign({}, rec)].concat(d.waterC11GroupNotes[sbi] || [])
   req.session.save(function () { res.redirect(back) })
 })
-// Add note: a note on the issue (In progress or Recheck required) without contacting the customer. No CRM ID.
+// Add note: a note on the issue (In progress or Check again) without contacting the customer. No CRM ID.
 function waterC11RenderNote (req, res, sbi, error) {
   const base = waterC11Ranked(req)
   const rows = waterC11IssueRows(base, sbi)
@@ -12444,7 +12444,7 @@ router.post('/WaterManagementC11/issue-complete', function (req, res) {
     const text = String(req.body.resolveNote || '').replace(/\r\n/g, '\n').trim()
     if (text) {
       const now = new Date()
-      const rec = { id: String(now.getTime()), ts: now.getTime(), display: waterC11Stamp(now), iso: now.toISOString(), reason: 'Marked as resolved', note: text, by: waterC11Author(d, sbi), kind: 'resolved' }
+      const rec = { id: String(now.getTime()), ts: now.getTime(), display: waterC11Stamp(now), iso: now.toISOString(), reason: 'Marked as completed', note: text, by: waterC11Author(d, sbi), kind: 'resolved' }
       rows.forEach(function (row) { d.waterC11Notes[row.id] = [Object.assign({}, rec)].concat(d.waterC11Notes[row.id] || []) })
       d.waterC11GroupNotes[sbi] = [Object.assign({}, rec)].concat(d.waterC11GroupNotes[sbi] || [])
     }
@@ -12760,7 +12760,7 @@ router.get('/WaterManagementC11/case/timeline', function (req, res) {
   const h = ((c.seed * 2654435761) >>> 0) >>> 9
   const recv = new Date(grassDateVal(c.date))
   recv.setHours(8 + h % 9, (h >>> 4) % 60)
-  const titles = { capped: 'Capped value set', 'rejected-duplicate': 'Application rejected as a duplicate', rejected: 'Application rejected', 'withdrawn-duplicate': 'Application withdrawn as a duplicate', returned: 'Application returned to customer', withdrawn: 'Application withdrawn', progressed: 'Application progressed', note: 'Note added', contacted: 'Customer contacted', resolved: 'Marked as resolved' }
+  const titles = { capped: 'Capped value set', 'rejected-duplicate': 'Application rejected as a duplicate', rejected: 'Application rejected', 'withdrawn-duplicate': 'Application withdrawn as a duplicate', returned: 'Application returned to customer', withdrawn: 'Application withdrawn', progressed: 'Application progressed', note: 'Note added', contacted: 'Customer contacted', resolved: 'Marked as completed' }
   const events = ctx.notes.map(function (n) {
     return { title: titles[n.kind] || 'Note added', by: n.by, ts: n.ts, display: n.display, iso: n.iso, noteId: n.id }
   })

@@ -72,7 +72,7 @@
     {% elif view.tab == 'all' %}
     <h1 class="govuk-heading-l govuk-!-margin-top-6">All cases</h1>
     {% else %}
-    <h1 class="govuk-heading-l govuk-!-margin-top-6">Clean the list</h1>
+    <h1 class="govuk-heading-l govuk-!-margin-top-6">Application checks</h1>
     {% endif %}
 
     {# Budget, stats, score groups and the cap warning belong to Scoring and ranking only. #}
@@ -164,15 +164,21 @@
     <div id="cases">
 
         {% if view.tab == 'dedupe' %}
-        <p class="govuk-body">Where SBIs have more than one application, they are listed below. Each SBI is an issue: assign yourself, contact the customer if you need to, then mark it resolved.</p>
-        <p class="govuk-body govuk-!-margin-bottom-6">{{ view.issuesDone }} of {{ view.issues.length }} issues resolved.</p>
+        <p class="govuk-body">This is a list of multiple applications made against a single SBI. Assign yourself to any you check for duplicates or totals that exceed £300,000.</p>
+        <p class="govuk-body">Select the correct status:</p>
+        <ul class="govuk-list govuk-list--bullet">
+          <li>In progress - you're checking the applications</li>
+          <li>Contacted - you've contacted the applicant about a duplicate application or totals that exceed £300,000</li>
+          <li>Completed - there were never any duplicate applications, or you have withdrawn any duplicates</li>
+        </ul>
+        <p class="govuk-body govuk-!-margin-bottom-6">{{ view.issuesDone }} of {{ view.issues.length }} checks completed.</p>
         <form method="get" action="/WaterManagementC11/issue-assign" id="issue-assign-form">
-          <button type="submit" id="issue-assign-btn" class="govuk-button" data-module="govuk-button">Reassign issues</button>
+          <button type="submit" id="issue-assign-btn" class="govuk-button" data-module="govuk-button">Reassign checks</button>
           <table class="govuk-table">
             <thead class="govuk-table__head">
               <tr class="govuk-table__row">
                 <th class="govuk-table__header" scope="col">Reassign</th>
-                <th class="govuk-table__header" scope="col">Issue</th>
+                <th class="govuk-table__header" scope="col">Checks</th>
                 <th class="govuk-table__header" scope="col">Who</th>
                 <th class="govuk-table__header" scope="col">Status</th>
               </tr>
@@ -192,7 +198,7 @@
                 </td>
                 <td class="govuk-table__cell">{{ j.who or "Not assigned" }}</td>
                 <td class="govuk-table__cell" style="white-space:nowrap; padding-right:20px;">
-                  {% if j.state == 'done' %}<strong class="govuk-tag govuk-tag--green" style="max-width:none;">Resolved</strong>{% elif j.state == 'recheck' %}<strong class="govuk-tag govuk-tag--orange" style="max-width:none;">Recheck required</strong>{% elif j.state == 'started' %}<strong class="govuk-tag govuk-tag--turquoise" style="max-width:none;">In progress</strong>{% else %}<strong class="govuk-tag govuk-tag--blue" style="max-width:none;">Not started</strong>{% endif %}
+                  {% if j.state == 'done' %}<strong class="govuk-tag govuk-tag--green" style="max-width:none;">Completed</strong>{% elif j.state == 'recheck' %}<strong class="govuk-tag govuk-tag--orange" style="max-width:none;">Check again</strong>{% elif j.state == 'started' %}<strong class="govuk-tag govuk-tag--turquoise" style="max-width:none;">In progress</strong>{% else %}<strong class="govuk-tag govuk-tag--blue" style="max-width:none;">Not started</strong>{% endif %}
                 </td>
               </tr>
               {% endfor %}

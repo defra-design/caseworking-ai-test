@@ -41,7 +41,7 @@
           <input type="hidden" name="sbi" value="{{ sbi }}">
           <div class="govuk-form-group{% if error %} govuk-form-group--error{% endif %}">
             <label class="govuk-label govuk-label--s" for="issueNote">Note</label>
-            <div id="issueNote-hint" class="govuk-hint">This is saved as a case note on each of the {{ count }} applications.</div>
+            <div id="issueNote-hint" class="govuk-hint">This note will be applied to all applications for this SBI.</div>
             {% if error %}<p id="issueNote-error" class="govuk-error-message"><span class="govuk-visually-hidden">Error:</span> {{ error }}</p>{% endif %}
             <textarea class="govuk-textarea{% if error %} govuk-textarea--error{% endif %}" id="issueNote" name="issueNote" rows="5" aria-describedby="issueNote-hint{% if error %} issueNote-error{% endif %}"></textarea>
           </div>

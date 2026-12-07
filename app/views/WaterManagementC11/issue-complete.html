@@ -1,6 +1,6 @@
 {% extends "WaterManagementC11/includes/_layout.html" %}
 
-{# Check complete: confirmation, whatever state the issue is in. Confirm sets the issue to Resolved. An optional note is added to
+{# Check complete: confirmation, whatever state the issue is in. Confirm sets the issue to Completed. An optional note is added to
    the Group notes on the issue and as a case note on each application. #}
 {% set containerClasses = "app-caselist-wide" %}
 {% set headerContainerClasses = "app-caselist-wide" %}
@@ -21,14 +21,14 @@
   <div class="govuk-main-wrapper" style="padding-top:0;">
     <div class="govuk-grid-row">
       <div class="govuk-grid-column-two-thirds">
-        <h1 class="govuk-heading-l">Are you sure SBI {{ sbi }} is resolved?</h1>
+        <h1 class="govuk-heading-l">Are you sure all checks for SBI {{ sbi }} are complete?</h1>
         <p class="govuk-body">{{ business }}</p>
 
         <form method="post" action="/WaterManagementC11/issue-complete" novalidate>
           <input type="hidden" name="sbi" value="{{ sbi }}">
           <div class="govuk-form-group">
             <label class="govuk-label govuk-label--s" for="resolveNote">Note (optional)</label>
-            <div id="resolveNote-hint" class="govuk-hint">This is saved as a case note on each of the {{ count }} applications.</div>
+            <div id="resolveNote-hint" class="govuk-hint">This note will be applied to all applications for this SBI.</div>
             <textarea class="govuk-textarea" id="resolveNote" name="resolveNote" rows="5" aria-describedby="resolveNote-hint"></textarea>
           </div>
           <div class="govuk-button-group">

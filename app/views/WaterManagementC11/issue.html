@@ -1,8 +1,8 @@
 {% extends "WaterManagementC11/includes/_layout.html" %}
 
 {# Clean the list: one issue = the applications on one SBI. 
-   Not started: Set to In progress. In progress and Recheck required: Contact customer (as often as needed) and Mark as
-   resolved. Add note is offered alongside them. Resolved: no actions.
+   Not started: Set to In progress. In progress and Check again: Contact customer (as often as needed) and Mark as
+   completed. Add note is offered alongside them. Completed: no actions.
    Customer contacts and notes are listed under Group notes. #}
 {% set containerClasses = "app-caselist-wide" %}
 {% set headerContainerClasses = "app-caselist-wide" %}
@@ -28,23 +28,22 @@
   <a href="/WaterManagementC11/caselist?tab=dedupe" class="govuk-back-link">Back to clean the list</a>
 
   <div class="govuk-main-wrapper" style="padding-top:0;">
-    <h1 class="govuk-heading-l">SBI {{ sbi }}: {% if complete %}<strong class="govuk-tag govuk-tag--green" style="max-width:none; vertical-align:top; position:relative; top:7px;">Resolved</strong>{% elif recheck %}<strong class="govuk-tag govuk-tag--orange" style="max-width:none; vertical-align:top; position:relative; top:7px;">Recheck required</strong>{% elif started %}<strong class="govuk-tag govuk-tag--turquoise" style="max-width:none; vertical-align:top; position:relative; top:7px;">In progress</strong>{% else %}<strong class="govuk-tag govuk-tag--blue" style="max-width:none; vertical-align:top; position:relative; top:7px;">Not started</strong>{% endif %}</h1>
+    <h1 class="govuk-heading-l">Check SBI {{ sbi }} {% if complete %}<strong class="govuk-tag govuk-tag--green" style="max-width:none; vertical-align:top; position:relative; top:7px;">Completed</strong>{% elif recheck %}<strong class="govuk-tag govuk-tag--orange" style="max-width:none; vertical-align:top; position:relative; top:7px;">Check again</strong>{% elif started %}<strong class="govuk-tag govuk-tag--turquoise" style="max-width:none; vertical-align:top; position:relative; top:7px;">In progress</strong>{% else %}<strong class="govuk-tag govuk-tag--blue" style="max-width:none; vertical-align:top; position:relative; top:7px;">Not started</strong>{% endif %}</h1>
     <p class="govuk-body"><strong>Assigned to:</strong> {{ who or "Not assigned" }}</p>
     {% if capping %}
     {# MOJ alert, warning variant. Static: no dismiss button and no JavaScript. #}
-    <div role="region" class="moj-alert moj-alert--warning moj-alert--with-heading" aria-label="Warning: There is a capping issue for this SBI" style="margin-bottom:40px;">
+    <div role="region" class="moj-alert moj-alert--warning moj-alert--with-heading" aria-label="Warning: Total value exceeds {{ capDisplay }} for this SBI" style="margin-bottom:40px;">
       <div>
         <svg class="moj-alert__icon" role="presentation" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30" height="30" width="30"><path fill-rule="evenodd" clip-rule="evenodd" d="M15 2.5 28.75 26.2H1.25L15 2.5ZM13.5 9.5h3l-.25 8.3h-2.5L13.5 9.5ZM15 20a1.9 1.9 0 1 1 0 3.8 1.9 1.9 0 0 1 0-3.8Z" fill="currentColor"/></svg>
       </div>
       <div class="moj-alert__content">
-        <h2 class="moj-alert__heading">There is a capping issue for this SBI</h2>
-        <p class="govuk-body govuk-!-margin-bottom-0">The total value of projects is {{ openTotalDisplay }}. Maximum per SBI is {{ capDisplay }}.</p>
+        <h2 class="moj-alert__heading">Total value exceeds {{ capDisplay }} for this SBI</h2>
+        <p class="govuk-body govuk-!-margin-bottom-0">Contact the applicant to agree any amendments or withdrawals.</p>
       </div>
     </div>
     {% endif %}
-    <p class="govuk-body" style="display:flex; justify-content:space-between; align-items:center;">
-      <a class="govuk-link" href="/WaterManagementC11/compare?sbi={{ sbi }}" target="_blank" rel="noopener noreferrer">Compare all applications (opens in new tab)</a>
-      <a class="govuk-link" href="/WaterManagementC11/compare.csv?sbi={{ sbi }}" download><svg xmlns="http://www.w3.org/2000/svg" width="16" height="20" viewBox="0 0 16 20" aria-hidden="true" focusable="false" style="vertical-align:-4px; margin-right:4px; color:#0b0c0c;"><path d="M1 1h9l5 5v13H1z" fill="#fff" stroke="currentColor" stroke-width="1.95" stroke-linejoin="round"/><path d="M10 1v5h5" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linejoin="round"/><text x="8" y="16" text-anchor="middle" font-family="Arial, sans-serif" font-size="5.5" font-weight="700" fill="currentColor" stroke="currentColor" stroke-width="0.4">CSV</text></svg>Download as CSV</a>
+    <p class="govuk-body"><strong>View full application details:</strong><br>
+      <a class="govuk-link" href="/WaterManagementC11/compare?sbi={{ sbi }}" target="_blank" rel="noopener noreferrer">Online (opens in a new tab)</a> or <a class="govuk-link" href="/WaterManagementC11/compare.csv?sbi={{ sbi }}" download>Download as a CSV</a>
     </p>
 
     <table class="govuk-table">
@@ -80,7 +79,7 @@
         </tbody>
       </table>
 
-    {# A resolved issue has no actions. #}
+    {# A completed issue has no actions. #}
     {% if complete %}
     {% elif not started and not recheck %}
     <form method="post" action="/WaterManagementC11/issue-start" novalidate>
@@ -93,7 +92,7 @@
     <form method="get" action="/WaterManagementC11/issue-complete" novalidate>
       <input type="hidden" name="sbi" value="{{ sbi }}">
       <div class="govuk-button-group">
-        <button type="submit" class="govuk-button" data-module="govuk-button">Mark as resolved</button>
+        <button type="submit" class="govuk-button" data-module="govuk-button">Mark as completed</button>
         <button type="submit" formaction="/WaterManagementC11/issue-contact" class="govuk-button govuk-button--secondary" data-module="govuk-button">Contact customer</button>
         <button type="submit" formaction="/WaterManagementC11/issue-note" class="govuk-button govuk-button--secondary" data-module="govuk-button">Add note</button>
       </div>
@@ -106,7 +105,7 @@
       <thead class="govuk-table__head">
         <tr class="govuk-table__row">
           <th scope="col" class="govuk-table__header" style="white-space:nowrap;">Date</th>
-          <th scope="col" class="govuk-table__header" style="white-space:nowrap;">Reason</th>
+          <th scope="col" class="govuk-table__header" style="white-space:nowrap;">Status</th>
           <th scope="col" class="govuk-table__header" style="width:50%;">Note</th>
           <th scope="col" class="govuk-table__header" style="white-space:nowrap;">Added by</th>
         </tr>

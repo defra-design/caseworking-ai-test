@@ -21,10 +21,10 @@
     <h2 class="govuk-heading-m govuk-!-margin-top-6">Budget</h2>
     {% include "WaterManagementC11/includes/_budget-summary.html" %}
 
-    <h2 class="govuk-heading-m govuk-!-margin-top-6">Cleaning issues</h2>
-    <p class="govuk-body">{{ view.issues.length }} Issues: {{ counts.started }} In progress, {{ counts.new }} not started{% if counts.recheck %}, {{ counts.recheck }} Recheck required{% endif %}{% if counts.done %}, {{ counts.done }} Resolved{% endif %}</p>
+    <h2 class="govuk-heading-m govuk-!-margin-top-6">Application checks</h2>
+    <p class="govuk-body">{{ view.issues.length - counts.done }} to check: {{ counts.started }} in progress, {{ counts.new }} not started{% if counts.recheck %}, {{ counts.recheck }} check again{% endif %}{% if counts.done %}. {{ counts.done }} completed{% endif %}</p>
 
-    <p class="govuk-body govuk-!-margin-top-6"><a class="govuk-link" href="/WaterManagementC11/caselist?tab=dedupe">Go to cleaning and modelling</a></p>
+    <p class="govuk-body govuk-!-margin-top-6"><a class="govuk-link" href="/WaterManagementC11/caselist?tab=dedupe">Go to application checks and modelling</a></p>
   </div>
 </div>
 {% endblock %}
