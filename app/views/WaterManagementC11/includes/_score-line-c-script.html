@@ -1,0 +1,44 @@
+// 0.6c: one link per score. Selecting one loads the page again with ?pass=, which caselist.html applies.
+var list = document.getElementById('linePoints');
+var most = tiers.length ? tiers[tiers.length - 1].cumulative : 0;
+list.innerHTML = tiers.map(function (t, i) {
+  return '<li><a class="app-m06c__option" href="caselist?tab=ranking&amp;pass=' + t.score + '#score-line-heading">' +
+    '<span class="app-m06c__line"><span><span class="govuk-visually-hidden">Use </span><strong class="app-m06c__name">' + t.score + '%</strong> <span class="app-m06c__small">' + plural(cc[i], 'case') + '</span> <strong class="govuk-tag govuk-tag--green app-m06c__using" hidden>In use</strong></span><span class="govuk-visually-hidden">, </span><span class="app-m06c__small">' + gbp(t.cumulative) + '</span></span>' +
+    '<span class="app-m06c__bar" aria-hidden="true"><span class="app-m06c__within"></span><span class="app-m06c__beyond"></span><span class="app-m06c__mark"></span></span>' +
+    '</a><div class="app-m06c__edge" hidden><span aria-hidden="true"></span><strong>Funded above this line</strong><span aria-hidden="true"></span></div></li>';
+}).join('');
+if (!tiers.length) list.innerHTML = '<li>No scores to show.</li>';
+
+function drawLine(budget, L) {
+  var used = L.k - 1;
+  var scale = Math.max(most, budget) || 1;
+  function pct(v) { return (v / scale * 100) + '%'; }
+  document.getElementById('gaugeHint').textContent = 'Each bar is the total value if you fund that score and every score above it. The black marker is the ' + gbp(budget) + ' budget. Select a score to use it.';
+  tiers.forEach(function (t, i) {
+    var row = list.children[i];
+    var link = row.querySelector('a');
+    link.classList.toggle('app-m06c__option--picked', i === used);
+    link.classList.toggle('app-m06c__option--unfunded', i > used);
+    if (i === used) link.setAttribute('aria-current', 'true'); else link.removeAttribute('aria-current');
+    row.querySelector('.app-m06c__using').hidden = i !== used;
+    var within = row.querySelector('.app-m06c__within'), beyond = row.querySelector('.app-m06c__beyond');
+    within.style.width = pct(Math.min(t.cumulative, budget));
+    within.classList.toggle('app-m06c__within--funded', i <= used);
+    beyond.style.left = pct(budget);
+    beyond.style.width = pct(Math.max(0, t.cumulative - budget));
+    row.querySelector('.app-m06c__mark').style.left = pct(budget);
+    row.querySelector('.app-m06c__edge').hidden = i !== used;
+  });
+  var status = document.getElementById('gaugeStatus'), action = document.getElementById('gaugeAction');
+  if (used < 0) { status.innerHTML = '<p>No score fits the budget. Select a score to use it.</p>'; action.innerHTML = ''; return; }
+  var t = tiers[used], over = t.cumulative > budget;
+  status.innerHTML = '<p class="app-m06c__kicker">' + 'Line set at' + '</p>' +
+    '<p class="app-m06c__score">' + t.score + '%</p>' +
+    '<p class="app-m06c__verdict' + (over ? ' app-m06c__verdict--over' : '') + '">' + overUnder(t.cumulative) + ' budget' + '</p>' +
+    '<dl class="app-m06c__figures">' +
+    [['Pass score', t.score + '%'], ['Cases in the group', t.count], ['Cases funded', cc[used]], ['Value funded', gbp(t.cumulative)], ['Against the budget', overUnder(t.cumulative)]].map(function (f) {
+      return '<div><dt>' + f[0] + '</dt><dd>' + f[1] + '</dd></div>';
+    }).join('') + '</dl>';
+  action.innerHTML = windowClosed ? progressForm(used, L) : '<p>You can progress the list once the application window closes.</p>';
+}
+function budgetChanged() {} // the panel follows the score in use

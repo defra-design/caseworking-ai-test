@@ -12064,7 +12064,8 @@ function waterC11Ranked (req) {
 // score group, so the line moves down. Alternatively a pass score can be set directly, which
 // gives the same result as the attrition % that reaches it (the implied attrition).
 // Never a split group; never fewer cases than the budget fits; never more than 100% extra.
-function waterC11WithinBudget (base, budget, attrition, pass) {
+function waterC11MaxAttrition () { return Infinity } // any score can be used, no attrition limit
+function waterC11WithinBudget (base, budget, attrition, pass, maxAttrition) {
   attrition = attrition || 0
   const tiers = base.tiers
   let k0 = 0
@@ -12073,11 +12074,11 @@ function waterC11WithinBudget (base, budget, attrition, pass) {
   tiers.reduce(function (n, t, idx) { n += t.count; cc[idx] = n; return n }, 0)
   const baseCount = k0 ? cc[k0 - 1] : 0
   let k = k0
-  if (baseCount && pass !== null && pass !== undefined) {
+  if ((baseCount || maxAttrition === Infinity) && pass !== null && pass !== undefined) {
     // cases at or above the pass score
     let idx = -1
     tiers.forEach(function (t, n) { if (t.score >= pass) idx = n })
-    k = Math.max(k0, idx + 1)
+    k = maxAttrition === Infinity && idx >= 0 ? idx + 1 : Math.max(k0, idx + 1)
   } else if (attrition && baseCount) {
     const target = baseCount * (1 + attrition / 100)
     let best = k0
@@ -12089,8 +12090,8 @@ function waterC11WithinBudget (base, budget, attrition, pass) {
     }
     k = best
   }
-  while (k > k0 && baseCount && (cc[k - 1] / baseCount - 1) * 100 > 100) k--
-  const impliedAttrition = baseCount && k ? Math.round((cc[k - 1] / baseCount - 1) * 100) : 0
+  while (k > k0 && baseCount && (cc[k - 1] / baseCount - 1) * 100 > maxAttrition) k--
+  const impliedAttrition = baseCount && k ? Math.max(0, Math.round((cc[k - 1] / baseCount - 1) * 100)) : 0
   const minScore = k ? tiers[k - 1].score : null
   const within = minScore === null ? [] : base.rows.filter(function (r) { return r.live && r.score >= minScore })
   const allocated = k ? tiers[k - 1].cumulative : 0
@@ -12104,9 +12105,9 @@ function waterC11PassParam (v) {
   const n = parseInt(String(v === undefined ? '' : v).replace(/[^0-9]/g, ''), 10)
   return isNaN(n) ? null : n
 }
-function waterC11AttritionParam (v) {
+function waterC11AttritionParam (v, maxAttrition) {
   const n = parseInt(String(v === undefined ? '' : v).replace(/[^0-9]/g, ''), 10)
-  return isNaN(n) ? 0 : Math.min(100, n)
+  return isNaN(n) ? 0 : Math.min(maxAttrition, n)
 }
 function waterC11BudgetParam (v) {
   const n = parseInt(String(v === undefined ? '' : v).replace(/[^0-9]/g, ''), 10)
@@ -12470,7 +12471,7 @@ router.get('/WaterManagementC11/caselist', function (req, res) {
 // showing (budget, attrition and pass score come from the page, as they do for Progress list).
 router.get('/WaterManagementC11/ranking.csv', function (req, res) {
   const base = waterC11Ranked(req)
-  const plan = waterC11WithinBudget(base, waterC11BudgetParam(req.query.budget), waterC11AttritionParam(req.query.attrition), waterC11PassParam(req.query.pass))
+  const plan = waterC11WithinBudget(base, waterC11BudgetParam(req.query.budget), waterC11AttritionParam(req.query.attrition, waterC11MaxAttrition()), waterC11PassParam(req.query.pass), waterC11MaxAttrition())
   const q = function (v) { return '"' + String(v).replace(/"/g, '""') + '"' }
   const lines = [['Rank', 'Case ID', 'SBI', 'Score (%)', 'Grant value', 'Capped value', 'Cumulative value', 'Date', 'Status', 'Within the budget line'].map(q).join(',')]
   base.rows.filter(waterC11InModel).forEach(function (r) {
@@ -12485,7 +12486,7 @@ router.get('/WaterManagementC11/ranking.csv', function (req, res) {
 })
 router.get('/WaterManagementC11/progress-list', function (req, res) {
   res.set('Cache-Control', 'no-store')
-  const plan = waterC11WithinBudget(waterC11Ranked(req), waterC11BudgetParam(req.query.budget), waterC11AttritionParam(req.query.attrition), waterC11PassParam(req.query.pass))
+  const plan = waterC11WithinBudget(waterC11Ranked(req), waterC11BudgetParam(req.query.budget), waterC11AttritionParam(req.query.attrition, waterC11MaxAttrition()), waterC11PassParam(req.query.pass), waterC11MaxAttrition())
   const issues = waterC11Issues(req, waterC11Ranked(req))
   const open = issues.filter(function (j) { return j.state !== 'done' })
   res.render('WaterManagementC11/progress-list', { openIssues: open.length, totalIssues: issues.length, plan: plan, budgetDisplay: wdGbp(plan.budget), allocatedDisplay: wdGbp(plan.allocated), unspentDisplay: wdGbp(Math.abs(plan.unspent)) })
@@ -12493,7 +12494,7 @@ router.get('/WaterManagementC11/progress-list', function (req, res) {
 // CSV of the applications the confirmation page is about to progress (same budget, attrition, pass and minimum score).
 router.get('/WaterManagementC11/progress-list.csv', function (req, res) {
   const base = waterC11Ranked(req)
-  const plan = waterC11WithinBudget(base, waterC11BudgetParam(req.query.budget), waterC11AttritionParam(req.query.attrition), waterC11PassParam(req.query.pass))
+  const plan = waterC11WithinBudget(base, waterC11BudgetParam(req.query.budget), waterC11AttritionParam(req.query.attrition, waterC11MaxAttrition()), waterC11PassParam(req.query.pass), waterC11MaxAttrition())
   const q = function (v) { return '"' + String(v).replace(/"/g, '""') + '"' }
   const lines = [['Rank', 'Case ID', 'SBI', 'Business', 'Score (%)', 'Value (GBP)', 'Capped value (GBP)', 'Cumulative value (GBP)', 'Date', 'Reservoir', 'Water storage tank', 'Distribution main', 'Total item cost (GBP)', 'Items'].join(',')]
   plan.toProgress.forEach(function (r) {
@@ -12505,7 +12506,7 @@ router.get('/WaterManagementC11/progress-list.csv', function (req, res) {
   res.send('\ufeff' + lines.join('\r\n') + '\r\n')
 })
 router.post('/WaterManagementC11/progress-list', function (req, res) {
-  const plan = waterC11WithinBudget(waterC11Ranked(req), waterC11BudgetParam(req.body.budget), waterC11AttritionParam(req.body.attrition), waterC11PassParam(req.body.pass))
+  const plan = waterC11WithinBudget(waterC11Ranked(req), waterC11BudgetParam(req.body.budget), waterC11AttritionParam(req.body.attrition, waterC11MaxAttrition()), waterC11PassParam(req.body.pass), waterC11MaxAttrition())
   const d = waterC11Session(req)
   d.waterC11Progressed = d.waterC11Progressed || {}
   const now = new Date()

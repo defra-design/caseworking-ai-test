@@ -2431,6 +2431,9 @@
 .app-m06c__within { left: 0; border: 2px solid #484949; background: #ffffff; }
 .app-m06c__within--funded { border: 0; background: #00703c; }
 .app-m06c__beyond { background: repeating-linear-gradient(45deg, #f47738 0 5px, #0b0c0c 5px 7px); }
+// Cleaning 1.1: scores below the line (not funded) use pale versions of the same colours.
+.app-m06c__option--unfunded .app-m06c__within { border: 0; background: #cce2d8; }
+.app-m06c__option--unfunded .app-m06c__beyond { background: repeating-linear-gradient(45deg, #fcd6c3 0 5px, #0b0c0c 5px 7px); }
 .app-m06c__mark { top: -4px; bottom: -4px; width: 3px; background: #0b0c0c; }
 .app-m06c__edge { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 16px; }
 .app-m06c__edge span { flex: 1 1 20px; border-top: 4px solid #00703c; }
@@ -2448,3 +2451,5 @@
 .app-m06c__action { margin-top: 20px; }
 // Narrow screens: the panel sits under the list and scrolls with it.
 @media (max-width: 800px) { .app-m06c__panel { position: static; flex-basis: 100%; } }
+// Cleaning 1.1: 10px between the In use tag and the bar in the picked score.
+.app-m06c--c11 .app-m06c__option--picked { gap: 12.4px; padding-bottom: 12px; } // gap measured so the tag sits 10px above the bar
