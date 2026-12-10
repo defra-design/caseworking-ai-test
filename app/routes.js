@@ -11980,6 +11980,14 @@ router.use('/WaterManagementC11', function (req, res, next) {
   res.locals.waterC11Scenario = waterC11WindowClosed(req) ? 'current' : 'early'
   next()
 })
+// Case pages have a single Back link: to the list or SBI page the case was opened from, else All cases.
+router.use('/WaterManagementC11/case', function (req, res, next) {
+  const from = String(req.get('referer') || '').match(/\/WaterManagementC11\/(caselist|issue)(\?[^#]*)?$/)
+  const d = (req.session && req.session.data) || {}
+  if (from) d.waterC11CaseBack = from[0]
+  res.locals.waterC11CaseBack = d.waterC11CaseBack || '/WaterManagementC11/caselist?tab=all'
+  next()
+})
 router.get('/WaterManagementC11/window-closed', function (req, res) {
   waterC11CloseWindow(req)
   // Stay on the start page or a list tab.
@@ -12292,6 +12300,7 @@ router.get('/WaterManagementC11/issue-assign', function (req, res) {
   const selected = picked.map(function (j) {
     return Object.assign({}, j, { removeIds: picked.filter(function (o) { return o.sbi !== j.sbi }).map(function (o) { return o.sbi }) })
   })
+  if (!selected.length) return res.redirect('/WaterManagementC11/caselist?tab=dedupe&assignError=1')
   res.render('WaterManagementC11/assign', { openIssues: waterC11Issues(req, waterC11Ranked(req)).filter(function (j) { return j.state !== 'done' }).length, selected: selected, caseworkers: WATERC11_WHO, anyAssigned: selected.some(function (j) { return j.who }) })
 })
 router.get('/WaterManagementC11/issue-assign-confirm', function (req, res) {
@@ -12365,13 +12374,13 @@ router.post('/WaterManagementC11/issue-start', function (req, res) {
 })
 // An issue the customer can be contacted about: In progress or Check again.
 function waterC11CanContact (d, sbi) { return /^(open|recheck)$/.test(d.waterC11IssueState[sbi] || '') }
-// Contact customer: the caseworker has already written to the customer in the CRM. A page asks for the CRM ID
+// Contact customer: the caseworker has already written to the customer in the CRM. A page asks for the CRM case ID
 // (mandatory) and a note (optional). Confirm adds them to the issue's Group notes (the status does not change) and adds them as a case note to
 // every case on the SBI. The note itself is not shown on the issue screens.
 function waterC11RenderContact (req, res, sbi, extra) {
   const base = waterC11Ranked(req)
   const rows = waterC11IssueRows(base, sbi)
-  res.render('WaterManagementC11/issue-contact', Object.assign({ openIssues: waterC11Issues(req, base).filter(function (j) { return j.state !== 'done' }).length, sbi: sbi, business: base.answers.waterBusinessName(rows[0]), count: rows.length, capDisplay: wdGbp(WATERC11_SBI_CAP), crmId: '', contactNote: '', error: '' }, extra || {}))
+  res.render('WaterManagementC11/issue-contact', Object.assign({ caseIds: rows.map(function (r) { return r.id }).join(', ') }, { openIssues: waterC11Issues(req, base).filter(function (j) { return j.state !== 'done' }).length, sbi: sbi, business: base.answers.waterBusinessName(rows[0]), count: rows.length, capDisplay: wdGbp(WATERC11_SBI_CAP), crmId: '', contactNote: '', error: '' }, extra || {}))
 }
 router.get('/WaterManagementC11/issue-contact', function (req, res) {
   res.set('Cache-Control', 'no-store')
@@ -12389,14 +12398,14 @@ router.post('/WaterManagementC11/issue-contact', function (req, res) {
   if (!rows.length || !waterC11CanContact(d, sbi)) return res.redirect(back)
   const crmId = String(req.body.crmId || '').trim().slice(0, 40)
   const contactNote = String(req.body.contactNote || '').replace(/\r\n/g, '\n').trim()
-  if (!crmId) return waterC11RenderContact(req, res, sbi, { contactNote: contactNote, error: 'Enter the CRM ID' })
+  if (!crmId) return waterC11RenderContact(req, res, sbi, { contactNote: contactNote, error: 'Enter the CRM case ID' })
   const now = new Date()
-  const rec = { id: String(now.getTime()), ts: now.getTime(), display: waterC11Stamp(now), iso: now.toISOString(), reason: 'Customer contacted', note: 'CRM ID: ' + crmId + (contactNote ? '\n\n' + contactNote : ''), by: waterC11Author(d, sbi), kind: 'contacted' }
+  const rec = { id: String(now.getTime()), ts: now.getTime(), display: waterC11Stamp(now), iso: now.toISOString(), reason: 'Customer contacted', note: 'CRM case ID: ' + crmId + (contactNote ? '\n\n' + contactNote : ''), by: waterC11Author(d, sbi), kind: 'contacted' }
   rows.forEach(function (row) { d.waterC11Notes[row.id] = [Object.assign({}, rec)].concat(d.waterC11Notes[row.id] || []) })
   d.waterC11GroupNotes[sbi] = [Object.assign({}, rec)].concat(d.waterC11GroupNotes[sbi] || [])
   req.session.save(function () { res.redirect(back) })
 })
-// Add note: a note on the issue (In progress or Check again) without contacting the customer. No CRM ID.
+// Add note: a note on the issue (In progress or Check again) without contacting the customer. No CRM case ID.
 function waterC11RenderNote (req, res, sbi, error) {
   const base = waterC11Ranked(req)
   const rows = waterC11IssueRows(base, sbi)
@@ -12462,7 +12471,7 @@ router.get('/WaterManagementC11/start', function (req, res) {
 })
 router.get('/WaterManagementC11/caselist', function (req, res) {
   res.set('Cache-Control', 'no-store')
-  res.render('WaterManagementC11/caselist', { view: waterC11View(req) })
+  res.render('WaterManagementC11/caselist', { view: waterC11View(req), assignError: req.query.assignError === '1' })
 })
 
 // Progress list: moves every application currently within the budget (the budget the

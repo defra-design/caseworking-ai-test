@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="/vendor/accessible-autocomplete/accessible-autocomplete.min.css">
 {% endblock %}
 
-{% block pageTitle %}{{ "Model the list and progress applications" if view.tab == "ranking" else ("All cases" if view.tab == "all" else "Clean the list") }} – Water management – GOV.UK{% endblock %}
+{% block pageTitle %}{{ "Error: " if assignError }}{{ "Model the list and progress applications" if view.tab == "ranking" else ("All cases" if view.tab == "all" else "Clean the list") }} – Water management – GOV.UK{% endblock %}
 
 {% block header %}
   {% include "FRPS-D2/includes/_defra-header.html" %}
@@ -145,20 +145,29 @@
     <div id="cases">
 
         {% if view.tab == 'dedupe' %}
-        <p class="govuk-body">This is a list of multiple applications made against a single SBI. Assign yourself to any you check for duplicates or totals that exceed £300,000.</p>
-        <p class="govuk-body">Select the correct status:</p>
-        <ul class="govuk-list govuk-list--bullet">
-          <li>In progress - you're checking the applications</li>
-          <li>Contacted - you've contacted the applicant about a duplicate application or totals that exceed £300,000</li>
-          <li>Completed - there were never any duplicate applications, or you have withdrawn any duplicates</li>
-        </ul>
+        {% if assignError %}
+        <div class="govuk-error-summary" data-module="govuk-error-summary">
+          <div role="alert">
+            <h2 class="govuk-error-summary__title">There is a problem</h2>
+            <div class="govuk-error-summary__body">
+              <ul class="govuk-list govuk-error-summary__list">
+                <li><a href="#issue-{{ view.issues[0].sbi }}">Select at least one SBI</a></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+        <p class="govuk-body">This is a list of multiple applications made against a single SBI.</p>
+        <p class="govuk-body">To assign checks, select one or more SBIs, then select 'Assign checks'.</p>
         <p class="govuk-body govuk-!-margin-bottom-6">{{ view.issuesDone }} of {{ view.issues.length }} checks completed.</p>
         <form method="get" action="/WaterManagementC11/issue-assign" id="issue-assign-form">
-          <button type="submit" id="issue-assign-btn" class="govuk-button" data-module="govuk-button">Reassign checks</button>
+          <div class="govuk-form-group{% if assignError %} govuk-form-group--error{% endif %} govuk-!-margin-bottom-0">
+          {% if assignError %}<p id="assign-error" class="govuk-error-message"><span class="govuk-visually-hidden">Error:</span> Select at least one SBI</p>{% endif %}
+          <button type="submit" id="issue-assign-btn" class="govuk-button" data-module="govuk-button"{% if assignError %} aria-describedby="assign-error"{% endif %}>Assign checks</button>
           <table class="govuk-table">
             <thead class="govuk-table__head">
               <tr class="govuk-table__row">
-                <th class="govuk-table__header" scope="col">Reassign</th>
+                <th class="govuk-table__header" scope="col">Assign</th>
                 <th class="govuk-table__header" scope="col">Checks</th>
                 <th class="govuk-table__header" scope="col">Who</th>
                 <th class="govuk-table__header" scope="col">Last contacted</th>
@@ -187,6 +196,7 @@
               {% endfor %}
             </tbody>
           </table>
+          </div>
         </form>
         {% endif %}
 

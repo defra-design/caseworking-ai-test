@@ -25,16 +25,18 @@
   {% set activeNavItem = 'dedupe' %}
   {% include "WaterManagementC11/includes/_list-nav.html" %}
   <div class="govuk-tabs__panel">
-  <a href="/WaterManagementC11/caselist?tab=dedupe" class="govuk-back-link">Back to clean the list</a>
+  <a href="/WaterManagementC11/caselist?tab=dedupe" class="govuk-back-link">Back</a>
 
   <div class="govuk-main-wrapper" style="padding-top:0;">
+    <span class="govuk-caption-l">{{ business }}</span>
     <h1 class="govuk-heading-l">Check SBI {{ sbi }} {% if complete %}<strong class="govuk-tag govuk-tag--green" style="max-width:none; vertical-align:top; position:relative; top:7px;">Completed</strong>{% elif recheck %}<strong class="govuk-tag govuk-tag--orange" style="max-width:none; vertical-align:top; position:relative; top:7px;">Check again</strong>{% elif started %}<strong class="govuk-tag govuk-tag--turquoise" style="max-width:none; vertical-align:top; position:relative; top:7px;">In progress</strong>{% else %}<strong class="govuk-tag govuk-tag--blue" style="max-width:none; vertical-align:top; position:relative; top:7px;">Not started</strong>{% endif %}</h1>
+    <p class="govuk-body"><strong>Case IDs:</strong> {% for c in rows %}{{ c.id }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
     <p class="govuk-body"><strong>Assigned to:</strong> {{ who or "Not assigned" }}</p>
     {% if capping %}
-    {# MOJ alert, warning variant. Static: no dismiss button and no JavaScript. #}
-    <div role="region" class="moj-alert moj-alert--warning moj-alert--with-heading" aria-label="Warning: Total value exceeds {{ capDisplay }} for this SBI" style="margin-bottom:40px;">
+    {# MOJ alert, information (blue) variant with a "!" in a circle. Static: no dismiss button and no JavaScript. #}
+    <div role="region" class="moj-alert moj-alert--information moj-alert--with-heading" aria-label="Important: Total value exceeds {{ capDisplay }} for this SBI" style="margin-bottom:40px;">
       <div>
-        <svg class="moj-alert__icon" role="presentation" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30" height="30" width="30"><path fill-rule="evenodd" clip-rule="evenodd" d="M15 2.5 28.75 26.2H1.25L15 2.5ZM13.5 9.5h3l-.25 8.3h-2.5L13.5 9.5ZM15 20a1.9 1.9 0 1 1 0 3.8 1.9 1.9 0 0 1 0-3.8Z" fill="currentColor"/></svg>
+        <svg class="moj-alert__icon" role="presentation" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30" height="30" width="30"><circle cx="15" cy="15" r="14" fill="currentColor"/><path d="M13.2 6.5h3.6l-.4 11.5h-2.8zM15 20.2a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4z" fill="#ffffff"/></svg>
       </div>
       <div class="moj-alert__content">
         <h2 class="moj-alert__heading">Total value exceeds {{ capDisplay }} for this SBI</h2>
@@ -42,6 +44,12 @@
       </div>
     </div>
     {% endif %}
+    <p class="govuk-body">Select the correct status:</p>
+    <ul class="govuk-list govuk-list--bullet">
+      <li>In progress - you're checking the applications. Record any contact with the applicant using 'Record customer contact'</li>
+      <li>Check again - a new application has arrived since the check was completed</li>
+      <li>Completed - there were never any duplicate applications, or you have withdrawn any duplicates</li>
+    </ul>
     <p class="govuk-body"><strong>View full application details:</strong><br>
       <a class="govuk-link" href="/WaterManagementC11/compare?sbi={{ sbi }}" target="_blank" rel="noopener noreferrer">Online (opens in a new tab)</a> or <a class="govuk-link" href="/WaterManagementC11/compare.csv?sbi={{ sbi }}" download>Download as a CSV</a>
     </p>
@@ -93,7 +101,7 @@
       <input type="hidden" name="sbi" value="{{ sbi }}">
       <div class="govuk-button-group">
         <button type="submit" class="govuk-button" data-module="govuk-button">Mark as completed</button>
-        <button type="submit" formaction="/WaterManagementC11/issue-contact" class="govuk-button govuk-button--secondary" data-module="govuk-button">Contact customer</button>
+        <button type="submit" formaction="/WaterManagementC11/issue-contact" class="govuk-button govuk-button--secondary" data-module="govuk-button">Record customer contact</button>
         <button type="submit" formaction="/WaterManagementC11/issue-note" class="govuk-button govuk-button--secondary" data-module="govuk-button">Add note</button>
       </div>
     </form>
