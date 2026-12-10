@@ -29,7 +29,7 @@
 
   <div class="govuk-main-wrapper" style="padding-top:0;">
     <span class="govuk-caption-l">{{ business }}</span>
-    <h1 class="govuk-heading-l">Check SBI {{ sbi }} {% if complete %}<strong class="govuk-tag govuk-tag--green" style="max-width:none; vertical-align:top; position:relative; top:7px;">Completed</strong>{% elif recheck %}<strong class="govuk-tag govuk-tag--orange" style="max-width:none; vertical-align:top; position:relative; top:7px;">Check again</strong>{% elif started %}<strong class="govuk-tag govuk-tag--turquoise" style="max-width:none; vertical-align:top; position:relative; top:7px;">In progress</strong>{% else %}<strong class="govuk-tag govuk-tag--blue" style="max-width:none; vertical-align:top; position:relative; top:7px;">Not started</strong>{% endif %}</h1>
+    <h1 class="govuk-heading-l">Check SBI {{ sbi }} {% if complete %}<strong class="govuk-tag govuk-tag--neutral" style="max-width:none; font-weight:400; vertical-align:top; position:relative; top:7px;">Completed</strong>{% elif recheck %}<strong class="govuk-tag govuk-tag--orange" style="max-width:none; vertical-align:top; position:relative; top:7px;">Check again</strong>{% elif started %}<strong class="govuk-tag govuk-tag--turquoise" style="max-width:none; vertical-align:top; position:relative; top:7px;">In progress</strong>{% else %}<strong class="govuk-tag govuk-tag--blue" style="max-width:none; vertical-align:top; position:relative; top:7px;">Not started</strong>{% endif %}</h1>
     <p class="govuk-body"><strong>Case IDs:</strong> {% for c in rows %}{{ c.id }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
     <p class="govuk-body"><strong>Assigned to:</strong> {{ who or "Not assigned" }}</p>
     {% if capping %}

@@ -190,7 +190,7 @@
                 <td class="govuk-table__cell">{{ j.who or "Not assigned" }}</td>
                 <td class="govuk-table__cell" style="white-space:nowrap;">{{ j.lastContact or "-" }}</td>
                 <td class="govuk-table__cell" style="white-space:nowrap; padding-right:20px;">
-                  {% if j.state == 'done' %}<strong class="govuk-tag govuk-tag--green" style="max-width:none;">Completed</strong>{% elif j.state == 'recheck' %}<strong class="govuk-tag govuk-tag--orange" style="max-width:none;">Check again</strong>{% elif j.state == 'started' %}<strong class="govuk-tag govuk-tag--turquoise" style="max-width:none;">In progress</strong>{% else %}<strong class="govuk-tag govuk-tag--blue" style="max-width:none;">Not started</strong>{% endif %}
+                  {% if j.state == 'done' %}<strong class="govuk-tag govuk-tag--neutral" style="max-width:none; font-weight:400; padding-left:0;">Completed</strong>{% elif j.state == 'recheck' %}<strong class="govuk-tag govuk-tag--orange" style="max-width:none;">Check again</strong>{% elif j.state == 'started' %}<strong class="govuk-tag govuk-tag--turquoise" style="max-width:none;">In progress</strong>{% else %}<strong class="govuk-tag govuk-tag--blue" style="max-width:none;">Not started</strong>{% endif %}
                 </td>
               </tr>
               {% endfor %}
