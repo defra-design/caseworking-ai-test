@@ -30,7 +30,7 @@ function drawLine(budget, L) {
     row.querySelector('.app-m06c__edge').hidden = i !== used;
     var why = row.querySelector('.app-m06c__why');
     // A band within the budget needs no attrition.
-    why.textContent = 'Attrition: ' + (t.cumulative > budget ? implied(L.base, cc[i]) : 0) + '% for a ' + gbp(budget) + ' budget';
+    why.textContent = 'Attrition: ' + (t.cumulative > budget ? implied(L.base, cc[i]) : 0) + '%';
   });
   var status = document.getElementById('gaugeStatus'), action = document.getElementById('gaugeAction');
   if (used < 0) { status.innerHTML = '<p>No score fits the budget. Select a score to use it.</p>'; action.innerHTML = ''; return; }

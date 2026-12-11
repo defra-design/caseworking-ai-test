@@ -57,7 +57,9 @@
   $('barUnspent').className = over ? 'app-budget-bar__over' : 'app-budget-bar__free';
   $('barUnspent').textContent = over ? (100 - pct >= 8 ? '+' + Math.round((spent - budget) / budget * 100) + '%' : '') : ((100 - pct) >= 8 ? Math.round(100 - pct) + '%' : '');
   $('keyUnspentSwatch').className = 'app-budget-key__swatch ' + (over ? 'app-budget-key__swatch--over' : 'app-budget-key__swatch--free');
-  $('keyAllocated').textContent = gbp(spent);
+  var full = budget > 0 && spent >= budget; // fully allocated: show the budget; any excess is under Over budget
+    $('keyAllocatedLabel').textContent = full ? 'Allocated full\u00a0' : 'Allocated\u00a0';
+    $('keyAllocated').textContent = gbp(full ? budget : spent);
   $('keyUnspentLabel').textContent = unspent < 0 ? 'Over budget\u00a0' : 'Unspent\u00a0';
   $('keyUnspent').textContent = gbp(Math.abs(unspent));
 })();
