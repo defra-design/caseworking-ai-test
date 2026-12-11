@@ -69,6 +69,20 @@
     </div>
     {% endif %}
 
+    {# Assign checks with nothing selected. #}
+    {% if view.tab == 'dedupe' and assignError %}
+    <div class="govuk-error-summary govuk-!-margin-top-6" data-module="govuk-error-summary">
+      <div role="alert">
+        <h2 class="govuk-error-summary__title">There is a problem</h2>
+        <div class="govuk-error-summary__body">
+          <ul class="govuk-list govuk-error-summary__list">
+            <li><a href="#issue-{{ view.issues[0].sbi }}">Select the SBI checks you want to assign</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
     {% if view.tab == 'ranking' %}
     <div class="govuk-error-summary govuk-!-margin-top-6" id="budgetErrors" tabindex="-1" hidden>
       <div role="alert">
@@ -145,24 +159,12 @@
     <div id="cases">
 
         {% if view.tab == 'dedupe' %}
-        {% if assignError %}
-        <div class="govuk-error-summary" data-module="govuk-error-summary">
-          <div role="alert">
-            <h2 class="govuk-error-summary__title">There is a problem</h2>
-            <div class="govuk-error-summary__body">
-              <ul class="govuk-list govuk-error-summary__list">
-                <li><a href="#issue-{{ view.issues[0].sbi }}">Select at least one SBI</a></li>
-              </ul>
-            </div>
-          </div>
-        </div>
-        {% endif %}
         <p class="govuk-body">This is a list of multiple applications made against a single SBI.</p>
         <p class="govuk-body">To assign checks, select one or more SBIs, then select 'Assign checks'.</p>
         <p class="govuk-body govuk-!-margin-bottom-6">{{ view.issuesDone }} of {{ view.issues.length }} checks completed.</p>
         <form method="get" action="/WaterManagementC11/issue-assign" id="issue-assign-form">
           <div class="govuk-form-group{% if assignError %} govuk-form-group--error{% endif %} govuk-!-margin-bottom-0">
-          {% if assignError %}<p id="assign-error" class="govuk-error-message"><span class="govuk-visually-hidden">Error:</span> Select at least one SBI</p>{% endif %}
+          {% if assignError %}<p id="assign-error" class="govuk-error-message"><span class="govuk-visually-hidden">Error:</span> Select the SBI checks you want to assign</p>{% endif %}
           <button type="submit" id="issue-assign-btn" class="govuk-button" data-module="govuk-button"{% if assignError %} aria-describedby="assign-error"{% endif %}>Assign checks</button>
           <table class="govuk-table">
             <thead class="govuk-table__head">
