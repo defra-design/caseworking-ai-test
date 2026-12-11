@@ -2452,4 +2452,13 @@
 // Narrow screens: the panel sits under the list and scrolls with it.
 @media (max-width: 800px) { .app-m06c__panel { position: static; flex-basis: 100%; } }
 // Cleaning 1.1: 10px between the In use tag and the bar in the picked score.
-.app-m06c--c11 .app-m06c__option--picked { gap: 12.4px; padding-bottom: 12px; } // gap measured so the tag sits 10px above the bar
+.app-m06c--c11 .app-m06c__option--picked,
+.app-m06c--c12 .app-m06c__option--picked { gap: 12.4px; padding-bottom: 12px; } // gap measured so the tag sits 10px above the bar
+// Cleaning 1.2: the side panel is black on white inside an 8px dark grey ($cw-dark-grey) border.
+.app-m06c--c12 .app-m06c__panel { border: 8px solid #505a5f; background: #ffffff; color: #0b0c0c; }
+.app-m06c--c12 .app-m06c__panel p { color: #0b0c0c; }
+.app-m06c--c12 .app-m06c__sub { display: block; font-size: 14px; }
+.app-m06c--c12 .app-m06c__why { font-size: 16px; color: #0b0c0c; }
+// Each row: 15px between the score, the case count, the attrition text and the In use tag.
+.app-m06c--c12 .app-m06c__lead { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 15px; }
+.app-m06c--c12 .app-m06c__using { margin-left: 0; }

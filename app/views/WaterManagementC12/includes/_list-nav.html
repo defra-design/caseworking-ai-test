@@ -1,0 +1,16 @@
+{# Clean the list / Model the list / All cases tabs, in the style of the Grasslands caselist (My cases / Team cases / All cases).
+   Needs activeNavItem: 'dedupe', 'ranking' or 'all'. The page puts its content in a govuk-tabs__panel straight after.
+   Both tabs are links so that the issue pages under Clean the list can get back to the list. #}
+<nav class="govuk-tabs app-water12-tabs govuk-!-margin-top-6 govuk-!-margin-bottom-0" aria-label="Menu">
+  <ul class="govuk-tabs__list">
+    <li class="govuk-tabs__list-item{% if activeNavItem === 'dedupe' %} govuk-tabs__list-item--selected{% endif %}">
+      <a class="govuk-tabs__tab" href="/WaterManagementC12/caselist?tab=dedupe"{% if activeNavItem === 'dedupe' %} aria-current="true"{% endif %}>Application checks{% set openN = (view.openIssues if view else openIssues) %}{% if openN %} <span class="moj-badge moj-badge--red"><span class="govuk-visually-hidden">Issues not completed: </span>{{ openN }}</span>{% endif %}</a>
+    </li>
+    <li class="govuk-tabs__list-item{% if activeNavItem === 'ranking' %} govuk-tabs__list-item--selected{% endif %}">
+      <a class="govuk-tabs__tab" href="/WaterManagementC12/caselist?tab=ranking"{% if activeNavItem === 'ranking' %} aria-current="true"{% endif %}>Model the list</a>
+    </li>
+    <li class="govuk-tabs__list-item{% if activeNavItem === 'all' %} govuk-tabs__list-item--selected{% endif %}">
+      <a class="govuk-tabs__tab" href="/WaterManagementC12/caselist?tab=all"{% if activeNavItem === 'all' %} aria-current="true"{% endif %}>All cases</a>
+    </li>
+  </ul>
+</nav>

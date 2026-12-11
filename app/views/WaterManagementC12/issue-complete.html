@@ -1,0 +1,44 @@
+{% extends "WaterManagementC12/includes/_layout.html" %}
+
+{# Check complete: confirmation, whatever state the issue is in. Confirm sets the issue to Completed. An optional note is added to
+   the Group notes on the issue and as a case note on each application. #}
+{% set containerClasses = "app-caselist-wide" %}
+{% set headerContainerClasses = "app-caselist-wide" %}
+{% set headerTitleCentred = true %}
+{% set headerServiceName = "Water management V1.2" %}
+
+{% block header %}
+  {% include "FRPS-D2/includes/_defra-header.html" %}
+{% endblock %}
+
+{% block content %}
+<div class="govuk-width-container app-caselist-wide">
+  {% set activeNavItem = 'dedupe' %}
+  {% include "WaterManagementC12/includes/_list-nav.html" %}
+  <div class="govuk-tabs__panel">
+  <a href="/WaterManagementC12/issue?sbi={{ sbi }}" class="govuk-back-link">Back</a>
+
+  <div class="govuk-main-wrapper" style="padding-top:0;">
+    <div class="govuk-grid-row">
+      <div class="govuk-grid-column-two-thirds">
+        <h1 class="govuk-heading-l">Are you sure all checks for SBI {{ sbi }} are complete?</h1>
+        <p class="govuk-body">{{ business }}</p>
+
+        <form method="post" action="/WaterManagementC12/issue-complete" novalidate>
+          <input type="hidden" name="sbi" value="{{ sbi }}">
+          <div class="govuk-form-group">
+            <label class="govuk-label govuk-label--s" for="resolveNote">Note (optional)</label>
+            <div id="resolveNote-hint" class="govuk-hint">This note will be applied to all applications for this SBI.</div>
+            <textarea class="govuk-textarea" id="resolveNote" name="resolveNote" rows="5" aria-describedby="resolveNote-hint"></textarea>
+          </div>
+          <div class="govuk-button-group">
+            <button type="submit" class="govuk-button" data-module="govuk-button">Confirm</button>
+            <a class="govuk-link" href="/WaterManagementC12/issue?sbi={{ sbi }}">Cancel and return</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  </div>
+</div>
+{% endblock %}
