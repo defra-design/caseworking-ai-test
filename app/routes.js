@@ -13705,3 +13705,898 @@ router.post('/WaterManagementC12/case/add-note', function (req, res) {
   d.waterC12Notes[ctx.c.id] = [{ id: String(now.getTime()), ts: now.getTime(), display: waterC12Stamp(now), iso: now.toISOString(), reason: 'Note added', note: text, by: waterC12Author(d, ctx.c.sbi), kind: 'note' }].concat(d.waterC12Notes[ctx.c.id] || [])
   req.session.save(function () { res.redirect('/WaterManagementC12/case/notes?id=' + ctx.c.id) })
 })
+
+// ===== Water management Cleaning 1.3 (copy of 1.2 with attrition calculated on value and spend reported at 0% attrition; own routes, views, data and session keys) =====
+// ============================================================
+// Water management — caselist (200 cases, no paging, no assignment, three tabs).
+// Search on Case ID or SBI. Cases are ranked by score (highest first, earliest
+// application wins a tie); Cumulative value is the running total of Grant value down
+// that ranking, so it stays fixed to each case when the table is re-sorted or
+// searched. Data: data/water-management-cases.js.
+// ============================================================
+const waterC13CasesPath = path.join(__dirname, 'data', 'water-management-c13-cases.js')
+// Three tabs over the same 200 cases (?tab=):
+//   dedupe  (default) - applications on an SBI that has more than one case, grouped by
+//                       SBI, no cumulative value; these open as cases (duplicate check)
+//   ranking           - ranked by score with Cumulative value, the budget line and the
+//                       Progress list button
+//   all               - full case list, Grasslands columns (no assignment, so no Select
+//                       or Assignee): ID, Business, SBI, Submitted, Value (£K), Stage, Status
+// Statuses: Application received; the five decisions a caseworker can make (Withdrawn, Withdrawn as
+// duplicate, Rejected, Rejected as duplicate, Returned to customer); Withdrawn can also come from the data
+// file; Progressed (session, only via the bulk Progress list: it is no longer a case decision).
+// The budgeting panel above the tabs is client-side (see the template).
+const WATERC13_TABS = ['dedupe', 'ranking', 'all']
+const WATERC13_SORT_KEYS = {
+  dedupe: ['id', 'sbi', 'score', 'value', 'date', 'status'],
+  ranking: ['id', 'sbi', 'score', 'value', 'cumulative', 'date'],
+  all: ['id', 'business', 'sbi', 'date', 'value', 'stage', 'status']
+}
+const WATERC13_STATUS_TAG = { 'Application received': 'grey', 'Progressed': 'green', 'Withdrawn': 'orange', 'Withdrawn as duplicate': 'orange', 'Rejected': 'red', 'Rejected as duplicate': 'red', 'Returned to customer': 'blue' }
+// Ranking order: Application received first (the only ones that count towards the cumulative value
+// and can be promoted), then the rest by status, each group by score. Scores are never changed by an outcome.
+const WATERC13_STATUS_ORDER = ['Application received', 'Progressed', 'Returned to customer', 'Rejected as duplicate', 'Rejected', 'Withdrawn as duplicate', 'Withdrawn']
+// Cap on the total grant value claimable by one SBI across all its applications.
+const WATERC13_SBI_CAP = 300000
+const WATERC13_DEFAULT_BUDGET = 15000000
+
+// The application window. Open (the start): only the 45 applications marked early: true in the data file. Closed (the
+// footer link): every application, including the late one. Case and issue states carry over from open to closed; the
+// one exception is in waterC13CloseWindow. res.locals.waterC13Scenario ('early' / 'current') tells the templates which
+// data is showing (footer text and the saved modelling settings).
+function waterC13WindowClosed (req) {
+  return !!(req.session && req.session.data && req.session.data.waterC13Window === 'closed')
+}
+function waterC13ScenarioCases (req) {
+  const cases = require(waterC13CasesPath).cases
+  return waterC13WindowClosed(req) ? cases : cases.filter(function (c) { return c.early })
+}
+// Closing the window brings in new applications. A Completed issue that gets a new one changes to Check again,
+// with the same assignee. Everything else (including the notes on the earlier cases) stays as it was.
+function waterC13CloseWindow (req) {
+  if (waterC13WindowClosed(req)) return
+  const d = waterC13Session(req)
+  const added = require(waterC13CasesPath).cases.filter(function (c) { return !c.early })
+  added.forEach(function (c) {
+    if (d.waterC13IssueState[c.sbi] === 'complete') d.waterC13IssueState[c.sbi] = 'recheck'
+  })
+  d.waterC13Window = 'closed'
+}
+router.use('/WaterManagementC13', function (req, res, next) {
+  res.locals.waterC13Scenario = waterC13WindowClosed(req) ? 'current' : 'early'
+  next()
+})
+// Case pages have a single Back link: to the list or SBI page the case was opened from, else All cases.
+router.use('/WaterManagementC13/case', function (req, res, next) {
+  const from = String(req.get('referer') || '').match(/\/WaterManagementC13\/(caselist|issue)(\?[^#]*)?$/)
+  const d = (req.session && req.session.data) || {}
+  if (from) d.waterC13CaseBack = from[0]
+  res.locals.waterC13CaseBack = d.waterC13CaseBack || '/WaterManagementC13/caselist?tab=all'
+  next()
+})
+router.get('/WaterManagementC13/window-closed', function (req, res) {
+  waterC13CloseWindow(req)
+  // Stay on the start page or a list tab.
+  const from = String(req.get('referer') || '')
+  const to = /\/WaterManagementC13\/start/.test(from) ? 'start' : 'caselist?tab=' + (/tab=all/.test(from) ? 'all' : (/tab=ranking/.test(from) ? 'ranking' : 'dedupe'))
+  req.session.save(function () { res.redirect('/WaterManagementC13/' + to) })
+})
+function waterC13Maps (req) {
+  const d = (req.session && req.session.data) || {}
+  return { rejectedDup: d.waterC13Rejected || {}, rejected: d.waterC13Removed || {}, withdrawnDup: d.waterC13WithdrawnDup || {}, withdrawn: d.waterC13Withdrawn || {}, returned: d.waterC13Returned || {}, progressed: d.waterC13Progressed || {} }
+}
+function waterC13StatusOf (c, maps) {
+  if (maps.rejectedDup[c.id]) return 'Rejected as duplicate'
+  if (maps.rejected[c.id]) return 'Rejected'
+  if (maps.returned[c.id]) return 'Returned to customer'
+  if (maps.withdrawnDup[c.id]) return 'Withdrawn as duplicate'
+  if (c.status === 'Withdrawn' || maps.withdrawn[c.id]) return 'Withdrawn'
+  if (maps.progressed[c.id]) return 'Progressed'
+  return 'Application received'
+}
+// Whether a ranked row belongs on Model the list: anything not withdrawn or rejected.
+function waterC13InModel (r) {
+  return !/^(Withdrawn|Rejected)/.test(r.status)
+}
+// Every case, ranked: live applications (not rejected, withdrawn or returned) first by score
+// (highest first, earliest date breaks a tie), then the ones out of the running.
+// Cumulative value only counts live applications. Also the score tiers the budget
+// panel needs (a tier is funded only if every case at that score fits).
+function waterC13Ranked (req) {
+  delete require.cache[require.resolve(waterC13CasesPath)]
+  delete require.cache[require.resolve(waterC13AnswersPath)]
+  const answers = require(waterC13AnswersPath)
+  const maps = waterC13Maps(req)
+  // A late application (closedOnly) only exists once the application window has closed.
+  const windowClosed = !!(req.session && req.session.data && req.session.data.waterC13Window === 'closed')
+  const cases = waterC13ScenarioCases(req).filter(function (c) { return !c.closedOnly || windowClosed })
+  const sbiCount = {}
+  cases.forEach(function (c) { sbiCount[c.sbi] = (sbiCount[c.sbi] || 0) + 1 })
+  // Capping: the applications for one SBI can only add up to the cap (cumulatively, best score
+  // first, earliest date breaking a tie). Applications still in play or already progressed take
+  // part, so a capped value stays put once the list is progressed. Value is kept; the capped
+  // value is what ranking and cumulative value use.
+  const capped = {}
+  const used = {}
+  cases.filter(function (c) { const s = waterC13StatusOf(c, maps); return s === 'Application received' || s === 'Progressed' })
+    .sort(function (a, b) { return (b.score - a.score) || (grassDateVal(a.date) - grassDateVal(b.date)) || (a.id < b.id ? -1 : 1) })
+    .forEach(function (c) {
+      const room = Math.max(0, WATERC13_SBI_CAP - (used[c.sbi] || 0))
+      capped[c.id] = Math.min(c.value, room)
+      used[c.sbi] = (used[c.sbi] || 0) + capped[c.id]
+    })
+  const effValue = function (c) { return capped[c.id] === undefined ? c.value : capped[c.id] }
+  const rows = cases.map(function (c) {
+    const status = waterC13StatusOf(c, maps)
+    const live = status === 'Application received'
+    return Object.assign({}, c, {
+      dateVal: grassDateVal(c.date), status: status, tag: WATERC13_STATUS_TAG[status], live: live,
+      removed: status === 'Rejected' || status === 'Rejected as duplicate', multi: sbiCount[c.sbi] > 1,
+      value: effValue(c), originalValue: c.value, originalDisplay: wdGbp(c.value), capped: effValue(c) !== c.value,
+      valueDisplay: wdGbp(effValue(c)), valueK: (effValue(c) / 1000).toFixed(1),
+      stage: status === 'Progressed' ? 'Agreement' : (live ? 'Application' : '—')
+    })
+  })
+  rows.sort(function (a, b) { return (WATERC13_STATUS_ORDER.indexOf(a.status) - WATERC13_STATUS_ORDER.indexOf(b.status)) || (b.score - a.score) || (a.dateVal - b.dateVal) || (a.id < b.id ? -1 : 1) })
+  let running = 0
+  const tiers = []
+  rows.forEach(function (r, i) {
+    r.rank = i + 1
+    if (!r.live) { r.cumulative = null; r.cumulativeDisplay = '–'; return }
+    running += r.value
+    r.cumulative = running
+    r.cumulativeDisplay = wdGbp(running)
+    const t = tiers[tiers.length - 1]
+    if (t && t.score === r.score) { t.count++; t.cumulative = running } else tiers.push({ score: r.score, count: 1, cumulative: running })
+  })
+  return { rows: rows, tiers: tiers, answers: answers }
+}
+// What "within the budget" means for a budget: every live application at or above the
+// lowest score whose whole tier fits.
+// Attrition % (by value): the budget is divided by (1 - attrition) to give the value to invite, which is
+// rounded to the nearest whole score group, so the line moves down (30% on £15m -> about £21.4m). Alternatively
+// a pass score can be set directly, which gives the same result as the attrition % that reaches it (the implied
+// attrition: 1 - budget / invited value).
+// Never a split group; never fewer cases than the budget fits; never more than 100% extra.
+function waterC13MaxAttrition () { return Infinity } // any score can be used, no attrition limit
+function waterC13WithinBudget (base, budget, attrition, pass, maxAttrition) {
+  attrition = attrition || 0
+  const tiers = base.tiers
+  let k0 = 0
+  while (k0 < tiers.length && tiers[k0].cumulative <= budget) k0++
+  const cc = []
+  tiers.reduce(function (n, t, idx) { n += t.count; cc[idx] = n; return n }, 0)
+  const baseCount = k0 ? cc[k0 - 1] : 0
+  let k = k0
+  if ((baseCount || maxAttrition === Infinity) && pass !== null && pass !== undefined) {
+    // cases at or above the pass score
+    let idx = -1
+    tiers.forEach(function (t, n) { if (t.score >= pass) idx = n })
+    k = maxAttrition === Infinity && idx >= 0 ? idx + 1 : Math.max(k0, idx + 1)
+  } else if (attrition) {
+    // By value: the value to invite is the budget divided by (1 - attrition); the score group
+    // whose cumulative value is nearest to it is used (a tie goes to the higher score).
+    if (attrition >= 100) k = tiers.length
+    else if (tiers.length) {
+      const target = budget / (1 - attrition / 100)
+      let best = Math.max(0, k0 - 1)
+      for (let t = best + 1; t < tiers.length; t++) {
+        if (Math.abs(tiers[t].cumulative - target) < Math.abs(tiers[best].cumulative - target)) best = t
+      }
+      k = best + 1
+    }
+  }
+  while (k > k0 && baseCount && (cc[k - 1] / baseCount - 1) * 100 > maxAttrition) k--
+  const impliedAttrition = k && tiers[k - 1].cumulative > budget ? Math.round((1 - budget / tiers[k - 1].cumulative) * 100) : 0
+  const minScore = k ? tiers[k - 1].score : null
+  const within = minScore === null ? [] : base.rows.filter(function (r) { return r.live && r.score >= minScore })
+  const allocated = k ? tiers[k - 1].cumulative : 0
+  return {
+    budget: budget, attrition: impliedAttrition, baseCount: baseCount,
+    minScore: minScore, withinCount: within.length, allocated: allocated, unspent: budget - allocated,
+    toProgress: within.filter(function (r) { return r.status === 'Application received' })
+  }
+}
+function waterC13PassParam (v) {
+  const n = parseInt(String(v === undefined ? '' : v).replace(/[^0-9]/g, ''), 10)
+  return isNaN(n) ? null : n
+}
+function waterC13AttritionParam (v, maxAttrition) {
+  const n = parseInt(String(v === undefined ? '' : v).replace(/[^0-9]/g, ''), 10)
+  return isNaN(n) ? 0 : Math.min(maxAttrition, n)
+}
+function waterC13BudgetParam (v) {
+  const n = parseInt(String(v === undefined ? '' : v).replace(/[^0-9]/g, ''), 10)
+  return isNaN(n) ? WATERC13_DEFAULT_BUDGET : n
+}
+// Issues for Clean the list: one per SBI with more than one application. Four states: Not started; In progress (the Set to
+// In progress button); Completed (Mark as completed); Check again (a new application arrived on a Completed issue).
+// Contacting the customer does not change the state.
+function waterC13Issues (req, base) {
+  const d = (req.session && req.session.data) || {}
+  const st = d.waterC13IssueState || {}
+  const issueMap = {}
+  base.rows.forEach(function (r) { if (r.multi) (issueMap[r.sbi] = issueMap[r.sbi] || []).push(r) })
+  return Object.keys(issueMap).sort().map(function (sbi) {
+    const rs = issueMap[sbi]
+    // Value of the applications still open: withdrawn and rejected (incl. as duplicate) cases are left out
+    const liveValue = rs.filter(function (r) { return !/^(Withdrawn|Rejected)/.test(r.status) }).reduce(function (n, r) { return n + r.originalValue }, 0)
+    // e.g. '2 withdrawn, 1 rejected', shown after the number of applications
+    const outNote = ['Withdrawn', 'Rejected'].map(function (word) {
+      const n = rs.filter(function (r) { return r.status.indexOf(word) === 0 }).length
+      return n ? n + ' ' + word.toLowerCase() : ''
+    }).filter(Boolean).join(', ')
+    return { sbi: sbi, business: base.answers.waterBusinessName(rs[0]), who: (d.waterC13Who || {})[sbi] || '', count: rs.length, outNote: outNote, valueDisplay: wdGbp(liveValue), lastContact: (((d.waterC13GroupNotes || {})[sbi] || []).filter(function (n) { return n.kind === 'contacted' })[0] || {}).display || '', state: st[sbi] === 'complete' ? 'done' : (st[sbi] === 'recheck' ? 'recheck' : (st[sbi] === 'open' ? 'started' : 'new')) }
+  })
+}
+// Window closed scenario: the cleaning from the window-open state is done (duplicates rejected, issues
+// owned and completed) and only the late application on SBI 613048257 is left open. Switching back to
+// Window open takes the seeded work out again so that state starts with three open issues.
+const WATERC13_SEED = {
+  rejected: { '300245': '301489', '301085': '301489', '300348': '301305', '300819': '301483', '302002': '302001', '302003': '302004', '302008': '302007' },
+  who: { '244666513': 'M Walker', '824231248': 'R Singh', '613048257': 'A Jones', '357902146': 'T Okafor', '468013579': 'M Walker', '579124680': 'R Singh', '680235791': 'A Jones' },
+  state: { '244666513': 'complete', '824231248': 'complete', '613048257': 'recheck', '357902146': 'complete', '468013579': 'complete', '579124680': 'complete', '680235791': 'complete' }
+}
+function waterC13SeedWindow (req, state) {
+  const d = waterC13Session(req)
+  const cases = require(waterC13CasesPath).cases
+  const idOf = function (seed) { const c = cases.filter(function (x) { return String(x.seed) === seed })[0]; return c ? c.id : null }
+  if (state === 'closed' && !d.waterC13ClosedSeeded) {
+    const now = new Date()
+    d.waterC13ClosedSeeded = true
+    Object.keys(WATERC13_SEED.rejected).forEach(function (seed) {
+      const id = idOf(seed)
+      if (!id || d.waterC13Removed[id]) return
+      const sbi = cases.filter(function (c) { return c.id === id })[0].sbi
+      const by = (d.waterC13Who || {})[sbi] || WATERC13_SEED.who[sbi] || WATERC13_USER
+      const note = 'Duplicate of ' + idOf(WATERC13_SEED.rejected[seed]) + ' found while cleaning the list.'
+      d.waterC13Removed[id] = { ts: now.getTime(), display: waterC13Stamp(now), iso: now.toISOString(), by: by, note: note, noteId: 'seed' + id }
+      d.waterC13Notes[id] = [{ id: 'seed' + id, ts: now.getTime(), display: waterC13Stamp(now), iso: now.toISOString(), reason: 'Application rejected', note: note, by: by, kind: 'rejected' }].concat(d.waterC13Notes[id] || [])
+    })
+    d.waterC13Who = d.waterC13Who || {}
+    Object.keys(WATERC13_SEED.who).forEach(function (sbi) { if (!d.waterC13Who[sbi]) d.waterC13Who[sbi] = WATERC13_SEED.who[sbi] })
+    Object.keys(WATERC13_SEED.state).forEach(function (sbi) { if (!d.waterC13IssueState[sbi]) d.waterC13IssueState[sbi] = WATERC13_SEED.state[sbi] })
+  } else if (state === 'open' && d.waterC13ClosedSeeded) {
+    d.waterC13ClosedSeeded = false
+    Object.keys(WATERC13_SEED.rejected).forEach(function (seed) {
+      const id = idOf(seed)
+      if (!id) return
+      delete d.waterC13Removed[id]; delete d.waterC13Notes[id]
+    })
+    Object.keys(WATERC13_SEED.who).forEach(function (sbi) { delete (d.waterC13Who || {})[sbi] })
+    Object.keys(WATERC13_SEED.state).forEach(function (sbi) {
+      delete d.waterC13IssueState[sbi]
+      delete (d.waterC13GroupNotes || {})[sbi]
+      // Contact notes on the issue's cases go with its state.
+      cases.filter(function (c) { return c.sbi === sbi }).forEach(function (c) {
+        if ((d.waterC13Notes || {})[c.id]) d.waterC13Notes[c.id] = d.waterC13Notes[c.id].filter(function (n) { return n.kind !== 'contacted' && n.kind !== 'resolved' && n.kind !== 'issue-note' })
+      })
+    })
+  }
+}
+function waterC13View (req) {
+  const d = req.session && req.session.data
+  if (d) delete d.waterC13Flash // opening the list means a removal banner has gone
+  if (d && (req.query.window === 'open' || req.query.window === 'closed')) {
+    // Closing goes through waterC13CloseWindow, so a Completed issue with a new application becomes Check again.
+    if (req.query.window === 'closed') waterC13CloseWindow(req)
+    d.waterC13Window = req.query.window
+    req.res.locals.waterC13Scenario = req.query.window === 'closed' ? 'current' : 'early'
+    waterC13SeedWindow(req, req.query.window)
+  }
+  const tab = WATERC13_TABS.indexOf(req.query.tab) === -1 ? 'dedupe' : req.query.tab
+  const base = waterC13Ranked(req)
+  let rows = base.rows.slice()
+  if (tab === 'dedupe') rows = rows.filter(function (r) { return r.multi })
+  // Withdrawn and rejected cases are not part of the modelled list; All cases still has every one.
+  if (tab === 'ranking') rows = rows.filter(waterC13InModel)
+  if (tab === 'all') rows.forEach(function (r) { r.business = base.answers.waterBusinessName(r) })
+  const search = (req.query.searchWater !== undefined ? req.query.searchWater : '').toString()
+  const term = search.trim().toLowerCase()
+  if (term) rows = rows.filter(function (r) { return r.id.toLowerCase().indexOf(term) !== -1 || r.sbi.indexOf(term) !== -1 })
+  // Default orders: ranking = the ranking itself, dedupe = grouped by SBI, all = by date, most recent first.
+  const keys = WATERC13_SORT_KEYS[tab]
+  const defaultSort = tab === 'ranking' ? 'rank' : (tab === 'dedupe' ? 'sbi' : 'date')
+  const sort = keys.indexOf(req.query.sort) === -1 ? defaultSort : req.query.sort
+  const dir = req.query.dir === 'desc' || (tab === 'all' && keys.indexOf(req.query.sort) === -1) ? 'desc' : 'asc'
+  if (sort !== 'rank') {
+    const f = dir === 'desc' ? -1 : 1
+    const val = function (r) {
+      if (sort === 'date') return r.dateVal
+      if (sort === 'value') return r.originalValue
+      if (sort === 'cumulative') return r.cumulative === null ? Infinity : r.cumulative
+      if (sort === 'business') return String(r.business).toLowerCase()
+      return r[sort]
+    }
+    rows.sort(function (a, b) {
+      const av = val(a); const bv = val(b)
+      const c = av < bv ? -1 : av > bv ? 1 : 0
+      // within a group (e.g. one SBI) show the best score first
+      return c * f || (b.score - a.score) || (a.dateVal - b.dateVal) || (a.id < b.id ? -1 : 1)
+    })
+  }
+  const flash = d && d.waterC13ListFlash
+  if (d) delete d.waterC13ListFlash
+  // The state of the application window: 'open' (inputs can change, the list cannot be progressed)
+  // or 'closed' (the modelled list can be progressed). Set from the index links, then remembered.
+  const windowState = (d && d.waterC13Window) || 'open'
+  // SBIs where capping has occurred (the applications add up to more than the cap).
+  const bySbi = {}
+  base.rows.forEach(function (r) { if (r.live) (bySbi[r.sbi] = bySbi[r.sbi] || []).push(r) })
+  const cappedSbis = []
+  const capSeen = {}
+  base.rows.forEach(function (r) {
+    if (!r.capped || capSeen[r.sbi]) return
+    capSeen[r.sbi] = true
+    const rs = base.rows.filter(function (x) { return x.sbi === r.sbi && (x.live || x.status === 'Progressed') })
+    cappedSbis.push({
+      sbi: r.sbi, business: base.answers.waterBusinessName(r), count: rs.length,
+      cappedCount: rs.filter(function (x) { return x.capped }).length,
+      totalDisplay: wdGbp(rs.reduce(function (t, x) { return t + x.originalValue }, 0)),
+      cappedTotalDisplay: wdGbp(rs.reduce(function (t, x) { return t + x.value }, 0))
+    })
+  })
+  cappedSbis.sort(function (a, b) { return a.sbi < b.sbi ? -1 : 1 })
+  // "Cleaning finished" is recorded once from Clean the list; the success banner shows once on Scoring and ranking.
+  const cleaning = (d && d.waterC13CleaningFinished) || null
+  const cleanFlash = !!(d && d.waterC13CleanFlash)
+  if (d && tab === 'ranking') delete d.waterC13CleanFlash
+  // Readiness summary inputs: scores of applications still awaiting a decision, and SBIs with more than one of them.
+  const liveScores = base.rows.filter(function (r) { return r.status === 'Application received' }).map(function (r) { return r.score })
+  const multiSbis = []
+  Object.keys(bySbi).forEach(function (sbi) { if (bySbi[sbi].length > 1) multiSbis.push(bySbi[sbi].map(function (r) { return r.score })) })
+  // SBIs with more than one application, for the "Review a single SBI" autocomplete on Clean the list.
+  const sbiOptions = []
+  const seenOpt = {}
+  base.rows.forEach(function (r) {
+    if (!r.multi || seenOpt[r.sbi]) return
+    seenOpt[r.sbi] = true
+    sbiOptions.push({ sbi: r.sbi, business: base.answers.waterBusinessName(r) })
+  })
+  sbiOptions.sort(function (x, y) { return x.sbi < y.sbi ? -1 : 1 })
+  // Every SBI on the list, for the search autocomplete on Model the list.
+  const allSbiOptions = []
+  const seenAll = {}
+  base.rows.filter(waterC13InModel).forEach(function (r) {
+    if (seenAll[r.sbi]) return
+    seenAll[r.sbi] = true
+    allSbiOptions.push({ sbi: r.sbi, business: base.answers.waterBusinessName(r) })
+  })
+  allSbiOptions.sort(function (x, y) { return x.sbi < y.sbi ? -1 : 1 })
+  // All cases search suggestions: every Case ID, then every SBI once.
+  const caseOptions = tab !== 'all' ? [] : base.rows.map(function (r) { return { value: r.id, business: base.answers.waterBusinessName(r) } })
+    .concat(base.rows.filter(function (r, n) { return base.rows.findIndex(function (x) { return x.sbi === r.sbi }) === n }).map(function (r) { return { value: r.sbi, business: base.answers.waterBusinessName(r) } }))
+  const issues = waterC13Issues(req, base)
+  const issuesDone = issues.filter(function (j) { return j.state === 'done' }).length
+  return { caseOptions: caseOptions, issues: issues, issuesDone: issuesDone, sbiOptions: sbiOptions, cleaning: cleaning, cleanFlash: cleanFlash, liveScores: liveScores, multiSbis: multiSbis, openIssues: issues.length - issuesDone, allSbiOptions: allSbiOptions, cappedSbis: cappedSbis, windowState: windowState, cap: WATERC13_SBI_CAP, capDisplay: wdGbp(WATERC13_SBI_CAP), tab: tab, rows: rows, total: rows.length, sort: sort, dir: dir, search: search, tiers: base.tiers, defaultBudget: WATERC13_DEFAULT_BUDGET, flash: flash || null }
+}
+// An issue: the applications on one SBI. A Completed issue is read only, with Re-open checks.
+function waterC13IssueRows (base, sbi) {
+  return base.rows.filter(function (r) { return r.sbi === sbi && r.multi }).sort(function (a, b) { return (a.dateVal - b.dateVal) || (a.id < b.id ? -1 : 1) })
+}
+// Who owns an issue: one of four caseworkers, or blank. Set from the Assign screen.
+const WATERC13_WHO = ['A Jones', 'M Walker', 'R Singh', 'T Okafor']
+// Assign screen (same pattern as Grasslands): tick issues on Clean the list, choose Assign, pick a caseworker.
+function waterC13SelectedSbis (req) {
+  const v = req.query.sbi
+  return (Array.isArray(v) ? v : (v ? [v] : [])).map(String).filter(function (x) { return /^[0-9]+$/.test(x) })
+}
+router.get('/WaterManagementC13/issue-assign', function (req, res) {
+  res.set('Cache-Control', 'no-store')
+  const ids = waterC13SelectedSbis(req)
+  const picked = waterC13Issues(req, waterC13Ranked(req)).filter(function (j) { return ids.indexOf(j.sbi) !== -1 })
+  const selected = picked.map(function (j) {
+    return Object.assign({}, j, { removeIds: picked.filter(function (o) { return o.sbi !== j.sbi }).map(function (o) { return o.sbi }) })
+  })
+  if (!selected.length) return res.redirect('/WaterManagementC13/caselist?tab=dedupe&assignError=1')
+  res.render('WaterManagementC13/assign', { openIssues: waterC13Issues(req, waterC13Ranked(req)).filter(function (j) { return j.state !== 'done' }).length, selected: selected, caseworkers: WATERC13_WHO, anyAssigned: selected.some(function (j) { return j.who }) })
+})
+router.get('/WaterManagementC13/issue-assign-confirm', function (req, res) {
+  const d = req.session.data
+  d.waterC13Who = d.waterC13Who || {}
+  const who = String(req.query.assignee || '')
+  if (WATERC13_WHO.indexOf(who) !== -1) {
+    waterC13SelectedSbis(req).forEach(function (sbi) { d.waterC13Who[sbi] = who })
+  }
+  req.session.save(function () { res.redirect('/WaterManagementC13/caselist?tab=dedupe') })
+})
+// Compare every application on one SBI side by side (opens in a new tab from the issue).
+router.get('/WaterManagementC13/compare', function (req, res) {
+  res.set('Cache-Control', 'no-store')
+  const sbi = String(req.query.sbi || '')
+  const base = waterC13Ranked(req)
+  const rows = waterC13IssueRows(base, sbi)
+  if (!rows.length) return res.redirect('/WaterManagementC13/caselist?tab=dedupe')
+  const compare = require('./data/water-compare.js').buildCompare(rows, require(waterC13AnswersPath).waterApplication)
+  res.render('WaterManagementC13/compare', { sbi: sbi, business: base.answers.waterBusinessName(rows[0]), compare: compare })
+})
+// Download the same comparison as a CSV: one row per question, one column per application.
+router.get('/WaterManagementC13/compare.csv', function (req, res) {
+  const sbi = String(req.query.sbi || '')
+  const base = waterC13Ranked(req)
+  const rows = waterC13IssueRows(base, sbi)
+  if (!rows.length) return res.redirect('/WaterManagementC13/caselist?tab=dedupe')
+  const compare = require('./data/water-compare.js').buildCompare(rows, require(waterC13AnswersPath).waterApplication)
+  const clean = function (v) {
+    if (v === null || v === undefined) return 'Not asked'
+    return String(v).replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&middot;/g, '-').replace(/&nbsp;/g, ' ').replace(/&pound;/g, '£').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').trim()
+  }
+  const q = function (v) { return '"' + String(v).replace(/"/g, '""') + '"' }
+  const lines = [['Section', 'Question'].concat(compare.cases.map(function (c) { return 'Case ' + c.id })).map(q).join(',')]
+  compare.sections.forEach(function (sec) {
+    sec.rows.forEach(function (r) { lines.push([sec.title, r.label].concat(r.values.map(clean)).map(q).join(',')) })
+  })
+  res.set('Content-Type', 'text/csv; charset=utf-8')
+  res.set('Content-Disposition', 'attachment; filename="compare-sbi-' + sbi + '.csv"')
+  res.send('\ufeff' + lines.join('\r\n') + '\r\n')
+})
+router.get('/WaterManagementC13/issue', function (req, res) {
+  res.set('Cache-Control', 'no-store')
+  const sbi = String(req.query.sbi || '')
+  const base = waterC13Ranked(req)
+  const rows = waterC13IssueRows(base, sbi)
+  if (!rows.length) return res.redirect('/WaterManagementC13/caselist?tab=dedupe')
+  const d = waterC13Session(req)
+  // What each application is asking to build, from its application data (shown in the issue table).
+  const waterApp = require(waterC13AnswersPath).waterApplication
+  rows.forEach(function (r) {
+    const app = waterApp(r)
+    const resType = app.items.chosen.filter(function (x) { return /reservoir/i.test(x) })[0]
+    r.reservoir = app.items.reservoir ? (resType || 'Reservoir') + ', ' + app.items.reservoir : ''
+    r.tank = app.items.tank || ''
+    r.pipework = app.items.main || ''
+    r.sources = (app.waterSources || []).join(', ')
+    r.loc = app.loc
+  })
+  // Capping issue: the open applications on this SBI (not withdrawn or rejected) add up to more than the £300K cap
+  const openTotal = rows.filter(function (r) { return !/^(Withdrawn|Rejected)/.test(r.status) }).reduce(function (n, r) { return n + r.originalValue }, 0)
+  res.render('WaterManagementC13/issue', { view: { tiers: base.tiers, defaultBudget: WATERC13_DEFAULT_BUDGET }, openIssues: waterC13Issues(req, base).filter(function (j) { return j.state !== 'done' }).length, capping: openTotal > WATERC13_SBI_CAP, openTotalDisplay: wdGbp(openTotal), capDisplay: wdGbp(WATERC13_SBI_CAP), sbi: sbi, business: base.answers.waterBusinessName(rows[0]), started: d.waterC13IssueState[sbi] === 'open', rows: rows, complete: d.waterC13IssueState[sbi] === 'complete', recheck: d.waterC13IssueState[sbi] === 'recheck', groupNotes: (d.waterC13GroupNotes || {})[sbi] || [], who: (d.waterC13Who || {})[sbi] || '' })
+})
+// Set to In progress: Not started -> In progress. Only then are Contact customer and Mark as completed offered.
+router.post('/WaterManagementC13/issue-start', function (req, res) {
+  const sbi = String(req.body.sbi || '')
+  const d = waterC13Session(req)
+  const state = d.waterC13IssueState[sbi]
+  if (waterC13IssueRows(waterC13Ranked(req), sbi).length && state !== 'complete' && state !== 'recheck') d.waterC13IssueState[sbi] = 'open'
+  req.session.save(function () { res.redirect('/WaterManagementC13/issue?sbi=' + encodeURIComponent(sbi)) })
+})
+// An issue the customer can be contacted about: In progress or Check again.
+function waterC13CanContact (d, sbi) { return /^(open|recheck)$/.test(d.waterC13IssueState[sbi] || '') }
+// Contact customer: the caseworker has already written to the customer in the CRM. A page asks for the CRM case ID
+// (mandatory) and a note (optional). Confirm adds them to the issue's Group notes (the status does not change) and adds them as a case note to
+// every case on the SBI. The note itself is not shown on the issue screens.
+function waterC13RenderContact (req, res, sbi, extra) {
+  const base = waterC13Ranked(req)
+  const rows = waterC13IssueRows(base, sbi)
+  res.render('WaterManagementC13/issue-contact', Object.assign({ caseIds: rows.map(function (r) { return r.id }).join(', ') }, { openIssues: waterC13Issues(req, base).filter(function (j) { return j.state !== 'done' }).length, sbi: sbi, business: base.answers.waterBusinessName(rows[0]), count: rows.length, capDisplay: wdGbp(WATERC13_SBI_CAP), crmId: '', contactNote: '', error: '' }, extra || {}))
+}
+router.get('/WaterManagementC13/issue-contact', function (req, res) {
+  res.set('Cache-Control', 'no-store')
+  const sbi = String(req.query.sbi || '')
+  const d = waterC13Session(req)
+  if (!waterC13IssueRows(waterC13Ranked(req), sbi).length) return res.redirect('/WaterManagementC13/caselist?tab=dedupe')
+  if (!waterC13CanContact(d, sbi)) return res.redirect('/WaterManagementC13/issue?sbi=' + encodeURIComponent(sbi))
+  waterC13RenderContact(req, res, sbi)
+})
+router.post('/WaterManagementC13/issue-contact', function (req, res) {
+  const sbi = String(req.body.sbi || '')
+  const d = waterC13Session(req)
+  const rows = waterC13IssueRows(waterC13Ranked(req), sbi)
+  const back = '/WaterManagementC13/issue?sbi=' + encodeURIComponent(sbi)
+  if (!rows.length || !waterC13CanContact(d, sbi)) return res.redirect(back)
+  const crmId = String(req.body.crmId || '').trim().slice(0, 40)
+  const contactNote = String(req.body.contactNote || '').replace(/\r\n/g, '\n').trim()
+  if (!crmId) return waterC13RenderContact(req, res, sbi, { contactNote: contactNote, error: 'Enter the CRM case ID' })
+  const now = new Date()
+  const rec = { id: String(now.getTime()), ts: now.getTime(), display: waterC13Stamp(now), iso: now.toISOString(), reason: 'Customer contacted', note: 'CRM case ID: ' + crmId + (contactNote ? '\n\n' + contactNote : ''), by: waterC13Author(d, sbi), kind: 'contacted' }
+  rows.forEach(function (row) { d.waterC13Notes[row.id] = [Object.assign({}, rec)].concat(d.waterC13Notes[row.id] || []) })
+  d.waterC13GroupNotes[sbi] = [Object.assign({}, rec)].concat(d.waterC13GroupNotes[sbi] || [])
+  req.session.save(function () { res.redirect(back) })
+})
+// Add note: a note on the issue (In progress or Check again) without contacting the customer. No CRM case ID.
+function waterC13RenderNote (req, res, sbi, error) {
+  const base = waterC13Ranked(req)
+  const rows = waterC13IssueRows(base, sbi)
+  res.render('WaterManagementC13/issue-note', { openIssues: waterC13Issues(req, base).filter(function (j) { return j.state !== 'done' }).length, sbi: sbi, business: base.answers.waterBusinessName(rows[0]), count: rows.length, error: error || '' })
+}
+router.get('/WaterManagementC13/issue-note', function (req, res) {
+  res.set('Cache-Control', 'no-store')
+  const sbi = String(req.query.sbi || '')
+  const d = waterC13Session(req)
+  if (!waterC13IssueRows(waterC13Ranked(req), sbi).length) return res.redirect('/WaterManagementC13/caselist?tab=dedupe')
+  if (!waterC13CanContact(d, sbi)) return res.redirect('/WaterManagementC13/issue?sbi=' + encodeURIComponent(sbi))
+  waterC13RenderNote(req, res, sbi)
+})
+router.post('/WaterManagementC13/issue-note', function (req, res) {
+  const sbi = String(req.body.sbi || '')
+  const d = waterC13Session(req)
+  const rows = waterC13IssueRows(waterC13Ranked(req), sbi)
+  const back = '/WaterManagementC13/issue?sbi=' + encodeURIComponent(sbi)
+  if (!rows.length || !waterC13CanContact(d, sbi)) return res.redirect(back)
+  const text = String(req.body.issueNote || '').trim()
+  if (!text) return waterC13RenderNote(req, res, sbi, 'Enter a note')
+  const now = new Date()
+  const rec = { id: String(now.getTime()), ts: now.getTime(), display: waterC13Stamp(now), iso: now.toISOString(), reason: 'Note added', note: text, by: waterC13Author(d, sbi), kind: 'issue-note' }
+  rows.forEach(function (row) { d.waterC13Notes[row.id] = [Object.assign({}, rec)].concat(d.waterC13Notes[row.id] || []) })
+  d.waterC13GroupNotes[sbi] = [Object.assign({}, rec)].concat(d.waterC13GroupNotes[sbi] || [])
+  req.session.save(function () { res.redirect(back) })
+})
+// Completed: always asks first, whatever state the issue is in.
+router.get('/WaterManagementC13/issue-complete', function (req, res) {
+  res.set('Cache-Control', 'no-store')
+  const sbi = String(req.query.sbi || '')
+  const base = waterC13Ranked(req)
+  const rows = waterC13IssueRows(base, sbi)
+  if (!rows.length) return res.redirect('/WaterManagementC13/caselist?tab=dedupe')
+  const d = waterC13Session(req)
+  if (d.waterC13IssueState[sbi] === 'complete') return res.redirect('/WaterManagementC13/issue?sbi=' + sbi)
+  res.render('WaterManagementC13/issue-complete', { openIssues: waterC13Issues(req, base).filter(function (j) { return j.state !== 'done' }).length, sbi: sbi, business: base.answers.waterBusinessName(rows[0]), count: rows.length })
+})
+router.post('/WaterManagementC13/issue-complete', function (req, res) {
+  const sbi = String(req.body.sbi || '')
+  const d = waterC13Session(req)
+  const rows = waterC13IssueRows(waterC13Ranked(req), sbi)
+  if (rows.length && d.waterC13IssueState[sbi] !== 'complete') {
+    d.waterC13IssueState[sbi] = 'complete'
+    // The note is optional: nothing is recorded without one.
+    const text = String(req.body.resolveNote || '').replace(/\r\n/g, '\n').trim()
+    if (text) {
+      const now = new Date()
+      const rec = { id: String(now.getTime()), ts: now.getTime(), display: waterC13Stamp(now), iso: now.toISOString(), reason: 'Marked as completed', note: text, by: waterC13Author(d, sbi), kind: 'resolved' }
+      rows.forEach(function (row) { d.waterC13Notes[row.id] = [Object.assign({}, rec)].concat(d.waterC13Notes[row.id] || []) })
+      d.waterC13GroupNotes[sbi] = [Object.assign({}, rec)].concat(d.waterC13GroupNotes[sbi] || [])
+    }
+  }
+  req.session.save(function () { res.redirect('/WaterManagementC13/caselist?tab=dedupe') })
+})
+// Start page for the Water grant: budget stats and bar, the number of cleaning issues, a link to the tabbed page.
+router.get('/WaterManagementC13/start', function (req, res) {
+  res.set('Cache-Control', 'no-store')
+  const view = waterC13View(req)
+  const counts = { new: 0, started: 0, done: 0, recheck: 0 }
+  view.issues.forEach(function (j) { counts[j.state] = (counts[j.state] || 0) + 1 })
+  res.render('WaterManagementC13/start', { view: view, counts: counts })
+})
+router.get('/WaterManagementC13/caselist', function (req, res) {
+  res.set('Cache-Control', 'no-store')
+  res.render('WaterManagementC13/caselist', { view: waterC13View(req), assignError: req.query.assignError === '1' })
+})
+
+// Progress list: moves every application currently within the budget (the budget the
+// caseworker has set on the page) to Progressed. Confirmation page first.
+// Download the modelled list as a CSV: every case in ranking order with the budget line the page is
+// showing (budget, attrition and pass score come from the page, as they do for Progress list).
+router.get('/WaterManagementC13/ranking.csv', function (req, res) {
+  const base = waterC13Ranked(req)
+  const plan = waterC13WithinBudget(base, waterC13BudgetParam(req.query.budget), waterC13AttritionParam(req.query.attrition, waterC13MaxAttrition()), waterC13PassParam(req.query.pass), waterC13MaxAttrition())
+  const q = function (v) { return '"' + String(v).replace(/"/g, '""') + '"' }
+  const lines = [['Rank', 'Case ID', 'SBI', 'Score (%)', 'Grant value', 'Capped value', 'Cumulative value', 'Date', 'Status', 'Within the budget line'].map(q).join(',')]
+  base.rows.filter(waterC13InModel).forEach(function (r) {
+    const inLine = r.live && plan.minScore !== null && r.score >= plan.minScore
+    lines.push([r.rank, r.id, r.sbi, r.score, r.originalValue, r.capped ? r.value : '', r.cumulative === null ? '' : r.cumulative, r.date, r.status, r.live ? (inLine ? 'Yes' : 'No') : ''].map(q).join(','))
+  })
+  lines.push('')
+  lines.push([q('Total budget'), q(plan.budget), q('Allocated'), q(plan.allocated), q('Minimum score'), q(plan.minScore === null ? '' : plan.minScore)].join(','))
+  res.set('Content-Type', 'text/csv; charset=utf-8')
+  res.set('Content-Disposition', 'attachment; filename="scoring-and-ranking.csv"')
+  res.send('\ufeff' + lines.join('\r\n') + '\r\n')
+})
+router.get('/WaterManagementC13/progress-list', function (req, res) {
+  res.set('Cache-Control', 'no-store')
+  const plan = waterC13WithinBudget(waterC13Ranked(req), waterC13BudgetParam(req.query.budget), waterC13AttritionParam(req.query.attrition, waterC13MaxAttrition()), waterC13PassParam(req.query.pass), waterC13MaxAttrition())
+  const issues = waterC13Issues(req, waterC13Ranked(req))
+  const open = issues.filter(function (j) { return j.state !== 'done' })
+  res.render('WaterManagementC13/progress-list', { openIssues: open.length, totalIssues: issues.length, plan: plan, budgetDisplay: wdGbp(plan.budget), allocatedDisplay: wdGbp(plan.allocated), unspentDisplay: wdGbp(Math.abs(plan.unspent)) })
+})
+// CSV of the applications the confirmation page is about to progress (same budget, attrition, pass and minimum score).
+router.get('/WaterManagementC13/progress-list.csv', function (req, res) {
+  const base = waterC13Ranked(req)
+  const plan = waterC13WithinBudget(base, waterC13BudgetParam(req.query.budget), waterC13AttritionParam(req.query.attrition, waterC13MaxAttrition()), waterC13PassParam(req.query.pass), waterC13MaxAttrition())
+  const q = function (v) { return '"' + String(v).replace(/"/g, '""') + '"' }
+  const lines = [['Rank', 'Case ID', 'SBI', 'Business', 'Score (%)', 'Value (GBP)', 'Capped value (GBP)', 'Cumulative value (GBP)', 'Date', 'Reservoir', 'Water storage tank', 'Distribution main', 'Total item cost (GBP)', 'Items'].join(',')]
+  plan.toProgress.forEach(function (r) {
+    const it = base.answers.waterApplication(r).items
+    lines.push([r.rank, r.id, r.sbi, q(base.answers.waterBusinessName(r)), r.score, r.originalValue, r.capped ? r.value : '', r.cumulative, q(r.date), q(it.reservoir || ''), q(it.tank || ''), q(it.main || ''), it.rawTotal, q((it.lines || []).join(';\n'))].join(','))
+  })
+  res.set('Content-Type', 'text/csv; charset=utf-8')
+  res.set('Content-Disposition', 'attachment; filename="applications-to-progress.csv"')
+  res.send('\ufeff' + lines.join('\r\n') + '\r\n')
+})
+router.post('/WaterManagementC13/progress-list', function (req, res) {
+  const plan = waterC13WithinBudget(waterC13Ranked(req), waterC13BudgetParam(req.body.budget), waterC13AttritionParam(req.body.attrition, waterC13MaxAttrition()), waterC13PassParam(req.body.pass), waterC13MaxAttrition())
+  const d = waterC13Session(req)
+  d.waterC13Progressed = d.waterC13Progressed || {}
+  const now = new Date()
+  plan.toProgress.forEach(function (r) {
+    d.waterC13Progressed[r.id] = { ts: now.getTime(), display: waterC13Stamp(now), iso: now.toISOString(), by: waterC13Author(d, r.sbi), budget: plan.budget, attrition: plan.attrition }
+  })
+  d.waterC13ListFlash = { count: plan.toProgress.length, budget: wdGbp(plan.budget), attrition: plan.attrition, minScore: plan.minScore }
+  // Save before redirecting (the kit writes session files after the redirect goes out).
+  req.session.save(function () { res.redirect('/WaterManagementC13/caselist?tab=ranking') })
+})
+
+// Application page for a case on the list (one accordion section per application
+// question). All the made-up answers and scores come from
+// data/water-management-answers.js, which also drives the caselist Score column.
+const waterC13AnswersPath = path.join(__dirname, 'data', 'water-management-c13-answers.js')
+// Old standalone application URL: every application is a case now, so open its tab.
+router.get('/WaterManagementC13/application', function (req, res) {
+  res.redirect('/WaterManagementC13/case/application?id=' + encodeURIComponent(req.query.id || ''))
+})
+
+// ============================================================
+// Water management CASES (every one of the 200 applications).
+// A case has Tasks / Application / Timeline / Notes, in the Grasslands order.
+//   Tasks: a task list with ONE task, "Check for duplication" (decision: No duplicate ->
+//   status Complete, Duplicate -> red Duplicate tag), then an Outcome with three options -
+//   Remove application, Withdraw application, Progress application. An outcome does not
+//   need the task to be done first (it can be done offline). Picking one reveals its
+//   mandatory note on this Tasks screen; Continue opens a confirmation page showing the
+//   note, and Confirm records it. An outcome is final: the case reloads as "Case removed / withdrawn /
+//   progressed" with a success banner (shown once).
+// Kept in the session:
+//   data.waterC13Dup[id]       = { decision: 'duplicate' | 'no-duplicate', ts, display, iso, by }
+//   data.waterC13Removed[id]   = outcome record  -> status Rejected
+//   data.waterC13Rejected[id]  = outcome record  -> status Rejected as duplicate
+//   data.waterC13WithdrawnDup[id] -> Withdrawn as duplicate;  data.waterC13Returned[id] -> Returned to customer
+//   data.waterC13Withdrawn[id] = outcome record  -> status Withdrawn
+//   data.waterC13Progressed[id]= outcome record (or a bulk record from Progress list, no note)
+//   data.waterC13Notes[id]     = [ { id, ts, display, iso, reason, note, by, kind } ]  newest first
+// outcome record = { ts, display, iso, by, note, noteId }
+// ============================================================
+const WATERC13_USER = 'A Jones'
+const WATERC13_OUTCOMES = {
+  withdraw: {
+    store: 'waterC13Withdrawn', kind: 'withdrawn', menu: 'Withdraw application', menuHint: 'The applicant has withdrawn it. Takes it out of scoring and ranking and closes the case',
+    heading: 'Are you sure you want to withdraw this application?',
+    bullets: ['mark it as withdrawn', 'take it out of scoring and ranking', 'close the case'],
+    noteLabel: 'Explain this decision',
+    hint: 'You must include a reason for withdrawing this application.',
+    button: 'Confirm withdrawal', error: 'Enter a note explaining why this application is being withdrawn',
+    reason: 'Application withdrawn', title: 'Case withdrawn', done: 'withdrawn',
+    after: 'It no longer counts in scoring and ranking. Your note has been saved.',
+    summary: 'Withdrawn'
+  },
+  withdrawdup: {
+    store: 'waterC13WithdrawnDup', kind: 'withdrawn-duplicate', menu: 'Withdraw as duplicate', menuHint: 'The applicant has withdrawn it because it is a duplicate. Takes it out of scoring and ranking and closes the case',
+    heading: 'Are you sure you want to withdraw this application as a duplicate?',
+    bullets: ['mark it as withdrawn as a duplicate', 'take it out of scoring and ranking', 'close the case'],
+    noteLabel: 'Explain this decision',
+    hint: 'You must include a reason for withdrawing this application as a duplicate.',
+    button: 'Confirm withdrawal', error: 'Enter a note explaining why this application is being withdrawn as a duplicate',
+    reason: 'Application withdrawn as a duplicate', title: 'Case withdrawn as a duplicate', done: 'withdrawn as a duplicate',
+    after: 'It no longer counts in scoring and ranking. Your note has been saved.',
+    summary: 'Withdrawn'
+  },
+  reject: {
+    store: 'waterC13Removed', kind: 'rejected', menu: 'Reject application', menuHint: 'Rejects it, takes it out of scoring and ranking and closes the case',
+    heading: 'Are you sure you want to reject this application?',
+    bullets: ['reject the application', 'take it out of scoring and ranking', 'close the case'],
+    noteLabel: 'Explain this decision',
+    hint: 'You must include a reason for rejecting this application.',
+    button: 'Confirm rejection', error: 'Enter a note explaining why you are rejecting this application',
+    reason: 'Application rejected', title: 'Case rejected', done: 'rejected',
+    after: 'It no longer counts in scoring and ranking. Your note has been saved.',
+    summary: 'Rejected'
+  },
+  rejectdup: {
+    store: 'waterC13Rejected', kind: 'rejected-duplicate', menu: 'Reject as duplicate', menuHint: 'Rejects it as a duplicate, takes it out of scoring and ranking and closes the case',
+    heading: 'Are you sure you want to reject this application as a duplicate?',
+    bullets: ['reject it as a duplicate', 'take it out of scoring and ranking', 'close the case'],
+    noteLabel: 'Explain this decision',
+    hint: 'You must include a reason for rejecting this application as a duplicate.',
+    button: 'Confirm rejection', error: 'Enter a note explaining why you are rejecting this application as a duplicate',
+    reason: 'Application rejected as a duplicate', title: 'Case rejected as a duplicate', done: 'rejected as a duplicate',
+    after: 'It no longer counts in scoring and ranking. Your note has been saved.',
+    summary: 'Rejected'
+  },
+  return: {
+    store: 'waterC13Returned', kind: 'returned', menu: 'Return to customer', menuHint: 'Sends it back to the customer, takes it out of scoring and ranking and closes the case',
+    heading: 'Are you sure you want to return this application to the customer?',
+    bullets: ['return the application to the customer', 'take it out of scoring and ranking', 'close the case'],
+    noteLabel: 'Explain this decision',
+    hint: 'You must include a reason for returning this application to the customer.',
+    button: 'Confirm return', error: 'Enter a note explaining why you are returning this application to the customer',
+    reason: 'Application returned to customer', title: 'Case returned to customer', done: 'returned to the customer',
+    after: 'It no longer counts in scoring and ranking. Your note has been saved.',
+    summary: 'Returned'
+  },
+  // Not a decision a caseworker can make: only used to describe a case moved on by the bulk Progress list.
+  progress: { store: 'waterC13Progressed', kind: 'progressed', title: 'Case progressed', done: 'progressed', after: 'It has moved to the next stage.', summary: 'Progressed' }
+}
+// The decisions offered on a case, in the order shown.
+const WATERC13_MENU = ['withdraw', 'reject', 'return']
+// Who a note or decision is recorded against: the person the SBI's issue is assigned to, otherwise the signed-in user.
+function waterC13Author (d, sbi) {
+  return (d.waterC13Who || {})[sbi] || WATERC13_USER
+}
+function waterC13Stamp (d) {
+  const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+  let h = d.getHours()
+  const ap = h >= 12 ? 'pm' : 'am'
+  h = h % 12 || 12
+  return d.getDate() + ' ' + m[d.getMonth()] + ' ' + d.getFullYear() + ' at ' + h + ':' + String(d.getMinutes()).padStart(2, '0') + ap
+}
+function waterC13Session (req) {
+  const d = req.session.data
+  d.waterC13Rejected = d.waterC13Rejected || {}
+  d.waterC13Capped = d.waterC13Capped || {}
+  d.waterC13IssueState = d.waterC13IssueState || {}
+  d.waterC13Removed = d.waterC13Removed || {}
+  d.waterC13WithdrawnDup = d.waterC13WithdrawnDup || {}
+  d.waterC13Returned = d.waterC13Returned || {}
+  d.waterC13Withdrawn = d.waterC13Withdrawn || {}
+  d.waterC13Progressed = d.waterC13Progressed || {}
+  d.waterC13Notes = d.waterC13Notes || {}
+  d.waterC13GroupNotes = d.waterC13GroupNotes || {} // customer contacts and resolve notes by SBI, newest first
+  return d
+}
+// Context for a case page (any of the 200 applications), or null for an unknown ID.
+function waterC13CaseCtx (req, id) {
+  delete require.cache[require.resolve(waterC13CasesPath)]
+  delete require.cache[require.resolve(waterC13AnswersPath)]
+  const answers = require(waterC13AnswersPath)
+  const cases = waterC13ScenarioCases(req)
+  const c = cases.find(function (x) { return x.id === id })
+  if (!c) return null
+  const d = waterC13Session(req)
+  const maps = waterC13Maps(req)
+  const windowClosed = d.waterC13Window === 'closed'
+  const others = cases.filter(function (x) { return x.sbi === c.sbi && (!x.closedOnly || windowClosed) }).map(function (x) {
+    const st = waterC13StatusOf(x, maps)
+    // likely: the same score and grant value as this case (from the data, so it does not
+    // change when a case is removed and shows as 0%)
+    return { id: x.id, isThis: x.id === id, status: st, tag: WATERC13_STATUS_TAG[st] }
+  })
+  const caseStatus = waterC13StatusOf(c, maps)
+  // The one outcome record this case has, if any (a bulk Progress list record has no note).
+  let outcome = null
+  const typeOf = { 'Rejected as duplicate': 'rejectdup', 'Rejected': 'reject', 'Returned to customer': 'return', 'Withdrawn as duplicate': 'withdrawdup', 'Progressed': 'progress' }
+  if (typeOf[caseStatus]) outcome = Object.assign({ type: typeOf[caseStatus] }, d[WATERC13_OUTCOMES[typeOf[caseStatus]].store][id])
+  else if (caseStatus === 'Withdrawn' && d.waterC13Withdrawn[id]) outcome = Object.assign({ type: 'withdraw' }, d.waterC13Withdrawn[id])
+  if (outcome && outcome.budget) outcome.budgetDisplay = wdGbp(outcome.budget)
+  return {
+    c: c, profile: answers.waterProfileFor(c), others: others, caseStatus: caseStatus,
+    final: caseStatus !== 'Application received', outcome: outcome,
+    seededWithdrawn: caseStatus === 'Withdrawn' && !d.waterC13Withdrawn[id],
+    notes: d.waterC13Notes[id] || []
+  }
+}
+function waterC13CaseOr (req, res, id) {
+  res.set('Cache-Control', 'no-store')
+  const ctx = waterC13CaseCtx(req, id)
+  if (!ctx) res.redirect('/WaterManagementC13/caselist')
+  return ctx
+}
+function waterC13GoTasks (res, id, extra) { res.redirect('/WaterManagementC13/case/tasks?id=' + id + (extra || '')) }
+
+router.get('/WaterManagementC13/case/tasks', function (req, res) {
+  const ctx = waterC13CaseOr(req, res, req.query.id)
+  if (!ctx) return
+  waterC13RenderTasks(req, res, ctx)
+})
+function waterC13RenderTasks (req, res, ctx, extra) {
+  const d = waterC13Session(req)
+  // The success banner belongs to the redirect straight after an outcome: show it once,
+  // then clear the flag (and the page is no-store so Back never replays it).
+  ctx.justDone = d.waterC13Flash === ctx.c.id
+  delete d.waterC13Flash
+  ctx.outcomeError = req.query.error === 'outcome'
+  ctx.outcomes = WATERC13_OUTCOMES
+  ctx.menu = WATERC13_MENU
+  ctx.formType = ''      // the outcome picked when the form is shown again with an error
+  ctx.formNotes = {}     // the notes typed so far, by outcome
+  ctx.noteError = ''     // the outcome whose note is missing
+  Object.assign(ctx, extra || {})
+  res.render('WaterManagementC13/case/tasks', ctx)
+}
+
+// ----- the three outcomes -----
+// 1. On Tasks the caseworker picks an outcome; each option reveals its note field (the
+//    note is mandatory). 2. A confirmation page shows what will happen and the note.
+//    3. Confirm records it. The chosen outcome + note wait in data.waterC13Pending[id].
+router.post('/WaterManagementC13/case/outcome-choose', function (req, res) {
+  const ctx = waterC13CaseOr(req, res, req.body.id)
+  if (!ctx) return
+  if (ctx.final) return waterC13GoTasks(res, ctx.c.id)
+  const notes = {}
+  WATERC13_MENU.forEach(function (k) { notes[k] = req.body['note-' + k] || '' })
+  const type = req.body.type
+  if (WATERC13_MENU.indexOf(type) === -1) return waterC13RenderTasks(req, res, ctx, { outcomeError: true, formNotes: notes })
+  const text = String(notes[type]).trim()
+  if (!text) return waterC13RenderTasks(req, res, ctx, { formType: type, formNotes: notes, noteError: type })
+  const d = waterC13Session(req)
+  d.waterC13Pending = d.waterC13Pending || {}
+  d.waterC13Pending[ctx.c.id] = { type: type, note: text }
+  req.session.save(function () { res.redirect('/WaterManagementC13/case/outcome?id=' + ctx.c.id) })
+})
+router.get('/WaterManagementC13/case/outcome', function (req, res) {
+  const ctx = waterC13CaseOr(req, res, req.query.id)
+  if (!ctx) return
+  const pending = (waterC13Session(req).waterC13Pending || {})[ctx.c.id]
+  if (ctx.final || !pending) return waterC13GoTasks(res, ctx.c.id)
+  ctx.type = pending.type
+  ctx.o = WATERC13_OUTCOMES[pending.type]
+  ctx.note = pending.note
+  res.render('WaterManagementC13/case/outcome', ctx)
+})
+router.post('/WaterManagementC13/case/outcome', function (req, res) {
+  const ctx = waterC13CaseOr(req, res, req.body.id)
+  if (!ctx) return
+  const d = waterC13Session(req)
+  const pending = (d.waterC13Pending || {})[ctx.c.id]
+  if (ctx.final || !pending) return waterC13GoTasks(res, ctx.c.id)
+  const o = WATERC13_OUTCOMES[pending.type]
+  const now = new Date()
+  const noteId = String(now.getTime())
+  const rec = { ts: now.getTime(), display: waterC13Stamp(now), iso: now.toISOString(), by: waterC13Author(d, ctx.c.sbi), note: pending.note, noteId: noteId }
+  d[o.store][ctx.c.id] = rec
+  d.waterC13Notes[ctx.c.id] = [{ id: noteId, ts: rec.ts, display: rec.display, iso: rec.iso, reason: o.reason, note: pending.note, by: waterC13Author(d, ctx.c.sbi), kind: o.kind }].concat(d.waterC13Notes[ctx.c.id] || [])
+  delete d.waterC13Pending[ctx.c.id]
+  d.waterC13Flash = ctx.c.id
+  // The kit keeps sessions in files and writes them AFTER the redirect headers have
+  // gone out, so the next request could arrive before the outcome is stored. Save
+  // first, then redirect.
+  req.session.save(function () { waterC13GoTasks(res, ctx.c.id) })
+})
+router.get('/WaterManagementC13/case/remove', function (req, res) {
+  waterC13GoTasks(res, encodeURIComponent(req.query.id || ''))
+})
+
+
+// ----- the other tabs -----
+router.get('/WaterManagementC13/case/application', function (req, res) {
+  const ctx = waterC13CaseOr(req, res, req.query.id)
+  if (!ctx) return
+  res.render('WaterManagementC13/case/application', Object.assign(ctx, require(waterC13AnswersPath).waterApplication(ctx.c)))
+})
+router.get('/WaterManagementC13/case/timeline', function (req, res) {
+  const ctx = waterC13CaseOr(req, res, req.query.id)
+  if (!ctx) return
+  const c = ctx.c
+  // Application received: the case's date at a made-up working-hours time.
+  const h = ((c.seed * 2654435761) >>> 0) >>> 9
+  const recv = new Date(grassDateVal(c.date))
+  recv.setHours(8 + h % 9, (h >>> 4) % 60)
+  const titles = { capped: 'Capped value set', 'rejected-duplicate': 'Application rejected as a duplicate', rejected: 'Application rejected', 'withdrawn-duplicate': 'Application withdrawn as a duplicate', returned: 'Application returned to customer', withdrawn: 'Application withdrawn', progressed: 'Application progressed', note: 'Note added', contacted: 'Customer contacted', resolved: 'Marked as completed' }
+  const events = ctx.notes.map(function (n) {
+    return { title: titles[n.kind] || 'Note added', by: n.by, ts: n.ts, display: n.display, iso: n.iso, noteId: n.id }
+  })
+  // Progressed in bulk by Progress list (no note).
+  if (ctx.outcome && ctx.outcome.type === 'progress' && !ctx.outcome.noteId) {
+    events.push({ title: 'Application progressed', by: ctx.outcome.by, ts: ctx.outcome.ts, display: ctx.outcome.display, iso: ctx.outcome.iso })
+  }
+  if (ctx.seededWithdrawn) {
+    // Withdrawn by the applicant a few days after it was received (made up from the ID).
+    const w = new Date(recv.getTime() + (3 + (h >>> 3) % 20) * 86400000)
+    w.setHours(9 + (h >>> 7) % 8, (h >>> 11) % 60)
+    events.push({ title: 'Application withdrawn', by: 'the applicant', ts: w.getTime(), display: waterC13Stamp(w), iso: w.toISOString() })
+  }
+  events.push({ title: 'Application received', by: 'the applicant', ts: recv.getTime(), display: waterC13Stamp(recv), iso: recv.toISOString() })
+  events.sort(function (a, b) { return b.ts - a.ts })
+  ctx.events = events
+  res.render('WaterManagementC13/case/timeline', ctx)
+})
+router.get('/WaterManagementC13/case/notes', function (req, res) {
+  const ctx = waterC13CaseOr(req, res, req.query.id)
+  if (!ctx) return
+  res.render('WaterManagementC13/case/notes', ctx)
+})
+router.get('/WaterManagementC13/case/add-note', function (req, res) {
+  const ctx = waterC13CaseOr(req, res, req.query.id)
+  if (!ctx) return
+  res.render('WaterManagementC13/case/add-note', ctx)
+})
+router.post('/WaterManagementC13/case/add-note', function (req, res) {
+  const ctx = waterC13CaseOr(req, res, req.body.id)
+  if (!ctx) return
+  const text = String(req.body.noteText || '').trim()
+  if (!text) {
+    ctx.error = 'Enter a note'
+    return res.render('WaterManagementC13/case/add-note', ctx)
+  }
+  const d = waterC13Session(req)
+  const now = new Date()
+  d.waterC13Notes[ctx.c.id] = [{ id: String(now.getTime()), ts: now.getTime(), display: waterC13Stamp(now), iso: now.toISOString(), reason: 'Note added', note: text, by: waterC13Author(d, ctx.c.sbi), kind: 'note' }].concat(d.waterC13Notes[ctx.c.id] || [])
+  req.session.save(function () { res.redirect('/WaterManagementC13/case/notes?id=' + ctx.c.id) })
+})
