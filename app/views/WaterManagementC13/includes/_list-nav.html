@@ -7,7 +7,7 @@
       <a class="govuk-tabs__tab" href="/WaterManagementC13/caselist?tab=dedupe"{% if activeNavItem === 'dedupe' %} aria-current="true"{% endif %}>Application checks{% set openN = (view.openIssues if view else openIssues) %}{% if openN %} <span class="moj-badge moj-badge--red"><span class="govuk-visually-hidden">Issues not completed: </span>{{ openN }}</span>{% endif %}</a>
     </li>
     <li class="govuk-tabs__list-item{% if activeNavItem === 'ranking' %} govuk-tabs__list-item--selected{% endif %}">
-      <a class="govuk-tabs__tab" href="/WaterManagementC13/caselist?tab=ranking"{% if activeNavItem === 'ranking' %} aria-current="true"{% endif %}>Model the list</a>
+      <a class="govuk-tabs__tab" href="/WaterManagementC13/caselist?tab=ranking"{% if activeNavItem === 'ranking' %} aria-current="true"{% endif %}>Budgeting</a>
     </li>
     <li class="govuk-tabs__list-item{% if activeNavItem === 'all' %} govuk-tabs__list-item--selected{% endif %}">
       <a class="govuk-tabs__tab" href="/WaterManagementC13/caselist?tab=all"{% if activeNavItem === 'all' %} aria-current="true"{% endif %}>All cases</a>

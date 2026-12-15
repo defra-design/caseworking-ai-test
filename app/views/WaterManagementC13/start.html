@@ -1,5 +1,5 @@
 {% extends "WaterManagementC13/includes/_layout.html" %}
-{% block pageTitle %}Water management grant – Water management – GOV.UK{% endblock %}
+{% block pageTitle %}Water management grant round 3 – Water management – GOV.UK{% endblock %}
 
 {# Water management grant: start page for caseworking. Budget stats and the allocation bar (from the modelling
    settings saved on Model the list), the number of cleaning issues, and the way in to the tabbed cleaning and modelling page. #}
@@ -16,16 +16,16 @@
 <div class="govuk-width-container app-caselist-wide">
   <div class="govuk-main-wrapper">
     <span class="govuk-caption-l">Caseworking</span>
-    <h1 class="govuk-heading-xl">Water management grant</h1>
+    <h1 class="govuk-heading-xl">Water management grant round 3</h1>
     <p class="govuk-body">The application window is <strong>{{ view.windowState }}</strong>.</p>
 
     <h2 class="govuk-heading-m govuk-!-margin-top-6">Budget</h2>
     {% include "WaterManagementC13/includes/_budget-summary.html" %}
 
-    <h2 class="govuk-heading-m govuk-!-margin-top-6">Application checks</h2>
+    <h2 class="govuk-heading-m govuk-!-margin-top-6">View applications</h2>
     <p class="govuk-body">{{ view.issues.length - counts.done }} to check: {{ counts.started }} in progress, {{ counts.new }} not started{% if counts.recheck %}, {{ counts.recheck }} check again{% endif %}{% if counts.done %}. {{ counts.done }} completed{% endif %}</p>
 
-    <p class="govuk-body govuk-!-margin-top-6"><a class="govuk-link" href="/WaterManagementC13/caselist?tab=dedupe">Go to application checks and modelling</a></p>
+    <p class="govuk-body govuk-!-margin-top-6"><a class="govuk-link" href="/WaterManagementC13/caselist?tab=dedupe">View applications</a></p>
   </div>
 </div>
 {% endblock %}
