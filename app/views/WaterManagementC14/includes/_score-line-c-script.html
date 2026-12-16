@@ -14,8 +14,9 @@ function drawLine(budget, L) {
   var eff = effective();
   var scale = Math.max(most, eff) || 1;
   function pct(v) { return (v / scale * 100) + '%'; }
-  document.getElementById('gaugeHint').innerHTML = '<p class="govuk-body govuk-!-margin-bottom-2">Each bar is the total value if you fund that score and every score above it.</p>' +
-    '<ul class="govuk-list govuk-list--bullet govuk-!-margin-bottom-2"><li>The solid black line is the ' + gbp(budget) + ' budget</li><li>The dotted line is the ' + gbp(eff) + ' effective budget</li></ul>' +
+  document.getElementById('gaugeHint').innerHTML = '<details class="govuk-details govuk-!-margin-bottom-2"' + (document.querySelector('#gaugeHint details[open]') ? ' open' : '') + '><summary class="govuk-details__summary"><span class="govuk-details__summary-text">What does the score band show?</span></summary><div class="govuk-details__text">' +
+    '<p class="govuk-body govuk-!-margin-bottom-2">Each bar is the total value if you fund that score and every score above it.</p>' +
+    '<ul class="govuk-list govuk-list--bullet govuk-!-margin-bottom-2"><li>The solid black line is the ' + gbp(budget) + ' budget</li><li>The dotted line is the ' + gbp(eff) + ' effective budget</li></ul></div></details>' +
     '<p class="govuk-body govuk-!-margin-bottom-0">Select a score to use it.</p>';
   tiers.forEach(function (t, i) {
     var row = list.children[i];
