@@ -1,0 +1,79 @@
+{# Stat cards and the budget allocation bar. Filled in by script (the caselist modelling script, or _budget-summary-script.html). #}
+    <div class="govuk-body govuk-!-margin-bottom-4">
+      <div>
+        <h2 class="govuk-heading-s govuk-!-margin-bottom-2">Budget allocation</h2>
+        <div class="app-budget-bar app-budget-bar--outlined app-budget-bar--c14">
+          <span class="app-budget-bar__approved" id="barAllocated" style="width:0%;"></span>
+          <span class="app-budget-bar__over-striped" id="barOver" style="width:0%;"></span>
+          <span class="app-budget-bar__free" id="barUnspent"></span>
+          <span class="app-budget-bar__line app-budget-bar__line--effective" id="lineEffective" aria-hidden="true"></span>
+          <span class="app-budget-bar__line" id="lineBudget" aria-hidden="true"></span>
+        </div>
+        {# The key, with the CSV download (Model the list only) at the right-hand end of the same line. #}
+        <div class="app-m06-keyrow govuk-!-margin-top-2">
+          <div class="app-budget-key">
+            <span class="app-budget-key__item"><span class="app-budget-key__swatch app-budget-key__swatch--approved"></span><span class="app-budget-key__label" id="keyAllocatedLabel">Allocated&nbsp;</span><strong class="app-budget-key__figure" id="keyAllocated"></strong></span>
+            <span class="app-budget-key__item"><span class="app-budget-key__swatch app-budget-key__swatch--free" id="keyUnspentSwatch"></span><span class="app-budget-key__label" id="keyUnspentLabel">Unspent&nbsp;</span><strong class="app-budget-key__figure" id="keyUnspent"></strong></span>
+          </div>
+          {% if view.tab == 'ranking' %}
+          <p class="govuk-body-s app-m06-keyrow__download govuk-!-margin-bottom-0"><a class="govuk-link" id="csvLink" href="/WaterManagementC14/ranking.csv" download><svg xmlns="http://www.w3.org/2000/svg" width="16" height="20" viewBox="0 0 16 20" aria-hidden="true" focusable="false" style="vertical-align:-4px; margin-right:4px;"><path d="M1 1h9l5 5v13H1z" fill="#fff" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 1v5h5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><text x="8" y="16" text-anchor="middle" font-family="Arial, sans-serif" font-size="5.5" font-weight="700" fill="currentColor">CSV</text></svg>Download as CSV</a></p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="govuk-!-margin-bottom-2"></div>
+    <div id="budgetReport" class="app-m06-summary" aria-live="polite">
+      <div class="app-budget-cards">
+        <div class="app-budget-cards__item" style="flex:1 1 0;">
+          <div class="app-stat-card app-stat-card--blue">
+            <p class="app-stat-card__label">Applications within budget</p>
+            <p class="app-stat-card__value" id="statFunded" style="font-size:30px; color:#0b0c0c;"></p>
+            <p class="govuk-body-s govuk-!-margin-bottom-0" id="statFundedNote"></p>
+          </div>
+        </div>
+        <div class="app-budget-cards__item" style="flex:1 1 0;">
+          <div class="app-stat-card app-stat-card--blue">
+            <p class="app-stat-card__label">Minimum score</p>
+            <p class="app-stat-card__value" id="statMinScore" style="font-size:30px; color:#0b0c0c;"></p>
+            <p class="govuk-body-s govuk-!-margin-bottom-0" id="statMinScoreNote"></p>
+            <p class="govuk-body-s govuk-!-margin-bottom-0" id="statMinScoreAttr"></p>
+          </div>
+        </div>
+        <div class="app-budget-cards__item" style="flex:1 1 0;">
+          <div class="app-stat-card app-stat-card--blue">
+            <p class="app-stat-card__label" id="statUnspentLabel">Budget unspent</p>
+            <p class="app-stat-card__value" id="statUnspent" style="font-size:30px; color:#0b0c0c;"></p>
+            <p class="govuk-body-s govuk-!-margin-bottom-0" id="statUnspentNote"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+<script>
+// Budget bar. The effective budget is the budget divided by the retention rate. Green up to the effective budget,
+// orange hash beyond it, white for anything left. A solid line marks the budget and a dotted line the effective budget.
+function drawBudgetBar(budget, spent, retention) {
+  function el(id) { return document.getElementById(id); }
+  function gbp(n) { return '\u00a3' + Math.round(n).toLocaleString('en-GB'); }
+  var eff = Math.round(budget / (retention / 100));
+  var solid = Math.min(spent, eff), exc = Math.max(0, spent - eff), free = Math.max(0, eff - spent);
+  var total = Math.max(spent, eff) || 1;
+  function w(v) { return (v / total * 100) + '%'; }
+  function pctOf(v) { return eff > 0 ? Math.round(v / eff * 100) + '%' : ''; }
+  el('barAllocated').style.width = w(solid);
+  el('barAllocated').textContent = solid / total >= 0.08 ? pctOf(solid) : '';
+  el('barOver').style.width = w(exc);
+  el('barOver').hidden = !(exc > 0);
+  el('barUnspent').style.width = w(free);
+  el('barUnspent').hidden = !(free > 0);
+  el('barUnspent').textContent = free / total >= 0.08 ? pctOf(free) : '';
+  el('lineBudget').style.left = w(budget);
+  el('lineEffective').style.left = w(eff);
+  var full = eff > 0 && spent >= eff;
+  el('keyAllocatedLabel').textContent = full ? 'Allocated full effective budget\u00a0' : 'Allocated\u00a0';
+  el('keyAllocated').textContent = gbp(solid);
+  el('keyUnspentSwatch').className = 'app-budget-key__swatch ' + (exc > 0 ? 'app-budget-key__swatch--over app-budget-key__swatch--hash' : 'app-budget-key__swatch--free');
+  el('keyUnspentLabel').textContent = exc > 0 ? 'Over effective budget\u00a0' : 'Unspent\u00a0';
+  el('keyUnspent').textContent = gbp(exc > 0 ? exc : free);
+}
+</script>
